@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<!-- Phone port of github.com/matheustillimt-tech/jarvis (sphere, persona, settings).
+MIT License. Copyright (c) 2026 Matheus Tilli.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. -->
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;height:100dvh;background:#000;color:#fff;font:17px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:6px;padding:10px 12px 0 18px}
+h1{font-size:19px;font-weight:600;margin:0 auto 0 0}
+button,input,textarea,select{font:16px Inter,system-ui,sans-serif;color:#fff}
+button{min-height:44px;border:0;border-radius:22px;padding:0 16px;background:#1d1d1f;cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#orb{flex:1 1 46%;min-height:150px;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#state{margin:0;text-align:center;color:#b9b9be;font-size:15px;padding:0 18px}
+#log{flex:0 1 auto;max-height:34%;overflow-y:auto;padding:10px 20px;width:100%;max-width:720px;margin:0 auto;text-align:center}
+#log p{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+#log .me{color:#a5a5ab;font-size:15px}
+#log a{display:block;color:#fff;font-size:14px;padding:6px 0;overflow-wrap:anywhere}
+form{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 14px;width:100%;max-width:720px;margin:0 auto}
+#talk{flex:1 1 100%;min-height:60px;border-radius:30px;font-size:19px;font-weight:600;background:#fff;color:#000}
+#text,textarea{flex:1;min-height:48px;border:0;border-radius:24px;padding:0 18px;background:#1d1d1f}
+::placeholder{color:#a5a5ab}
+dialog{width:min(460px,calc(100vw - 28px));border:0;border-radius:20px;background:#161617;color:#fff;padding:20px}
+dialog::backdrop{background:#000b}
+h2{font-size:20px;margin:0 0 14px}
+label{display:block;margin:14px 0 6px;font-weight:500}
+#voices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#voices button{background:#2a2a2d}
+#voices [aria-pressed=true]{background:#fff;color:#000}
+#rate{width:100%;height:44px;accent-color:#fff}
+textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:#2a2a2d}
+.note{font-size:14px;color:#b9b9be;margin:8px 0 0}
+.check{display:flex;align-items:center;gap:10px;min-height:44px}
+.check input{width:22px;height:22px;accent-color:#fff}
+#close{width:100%;margin-top:14px;background:#fff;color:#000;font-weight:600}
+#login{position:fixed;inset:0;z-index:5;background:#000;overflow:auto;display:grid;place-items:center;padding:20px}
+#login form{display:grid;gap:6px;max-width:360px;padding:0;margin:auto}
+#login h2{font-size:32px;margin:0 0 8px}
+#login input{width:100%;min-height:52px;border:0;border-radius:16px;padding:0 16px;background:#1d1d1f}
+#login button{margin-top:16px;min-height:56px;border-radius:28px;background:#fff;color:#000;font-weight:600}
+#where{position:fixed;inset:0;z-index:6;background:#000;overflow:auto;display:grid;place-items:center;padding:24px}#where>div{max-width:400px;font-size:18px}
+#lerr{min-height:24px;margin:8px 0 0;color:#ffb4a8}
+#help{margin:8px 14px 0;padding:12px 16px;border-radius:16px;background:#2a2a2d;font-size:15px}
+#help p{margin:0 0 10px}#help button{background:#fff;color:#000}
+</style></head><body>
+<div id="where" hidden><div><h2 style="font-size:28px">Aqui não vai funcionar</h2><p id="wt"></p><p>Desse jeito o celular bloqueia o microfone e a voz. O Jarvis precisa estar em um site, com endereço https://, aberto no Chrome.</p><button id="wgo" type="button">Entrar assim mesmo, só por texto</button></div></div>
+<div id="login"><form id="lf"><h2>Jarvis</h2>
+<label for="lu">Usuário</label><input id="lu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+<label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required>
+<button id="lb">Entrar</button><p id="lerr" role="alert"></p></form></div>
+<header><h1>Jarvis</h1><button id="fresh" type="button">Nova conversa</button><button id="gear" type="button">Ajustes</button></header>
+<div id="help" hidden><p id="ht"></p><button id="copy" type="button">Copiar link</button></div>
+<div id="orb"><canvas id="c" aria-hidden="true"></canvas></div>
+<p id="vl" role="status" hidden style="margin:0 18px 6px;text-align:center;font-size:15px"></p>
+<p id="state" role="status">Conectando</p>
+<div id="log" aria-live="polite"></div>
+<form id="form"><button id="talk" type="button" hidden>Falar</button>
+<input id="text" aria-label="Sua mensagem" placeholder="Ou escreva aqui" autocomplete="off" enterkeyhint="send"><button id="send">Enviar</button></form>
+<dialog id="set" aria-labelledby="sh"><h2 id="sh">Ajustes</h2>
+<div id="vbox"><b>Voz</b><div id="voices" style="margin-top:8px"></div>
+<p class="note">As quatro primeiras são vozes naturais do Google, com cota grátis por dia. Sem limite é mais simples e baixa 90 MB na primeira vez.</p>
+<label for="rate">Velocidade da fala: <span id="rv"></span></label><input id="rate" type="range" min="0.7" max="1.5" step="0.1"></div>
+<button id="test" type="button" style="margin-top:8px;background:#2a2a2d">Testar a voz</button>
+<p class="note" id="tr" role="status"></p>
+<label class="check"><input id="mute" type="checkbox"> Responder só por texto</label>
+<label class="check" id="wbox" hidden><input id="web" type="checkbox"> Pesquisar na internet quando precisar</label>
+<label for="about">Sobre você</label><textarea id="about" placeholder="Seu nome, como quer ser chamado, do que você gosta"></textarea>
+<p class="note">Fica salvo só neste navegador e vai junto com cada pergunta ao Google Gemini.</p>
+<button id="chave" type="button" style="width:100%;margin-top:14px;background:#2a2a2d">Trocar a chave do Google</button>
+<button id="close" type="button">Pronto</button></dialog>
+<dialog id="kbox" aria-labelledby="kh"><form id="kf" style="display:block;padding:0"><h2 id="kh">Ligar o cérebro</h2>
+<p style="margin:0 0 12px">O Jarvis pensa com o Gemini, do Google. Você precisa de uma chave grátis:</p>
+<ol style="margin:0 0 14px;padding-left:22px"><li>Abra <a style="color:#fff" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Entre com sua conta Google e crie uma chave</li><li>Copie a chave e cole aqui</li></ol>
+<input id="ki" type="password" aria-label="Chave do Google" placeholder="Cole a chave" autocomplete="off" style="width:100%;min-height:52px;border:0;border-radius:16px;padding:0 16px;background:#2a2a2d">
+<p class="note" id="kr" role="status">Ela fica só neste aparelho, trancada com a sua senha.</p>
+<button style="width:100%;margin-top:12px;background:#fff;color:#000;font-weight:600">Salvar chave</button><button id="kc" type="button" style="width:100%;margin-top:8px;background:#2a2a2d">Agora não</button></form></dialog>
+<script>
+{
+const $ = i => document.getElementById(i);
+const PERSONA = `Você é o Jarvis, assistente de voz pessoal. Fale português do Brasil: sério, preciso, educado, com humor seco e uma pitada de deboche elegante, no máximo uma vez a cada três respostas. Chame a pessoa de Senhor, a menos que ela peça outra forma.
+Responda em no máximo 2 frases curtas, umas 35 palavras, a menos que peçam mais. O texto será falado em voz alta: sem markdown, lista, emoji ou link, e com números do jeito que se fala.
+Se não souber, diga numa frase; nunca invente número. Aqui você só conversa e pesquisa: não abre apps, não envia mensagens nem controla o celular. Se pedirem isso, diga que não consegue.`;
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const cfg = { voice: '', rate: 1, mute: false, web: true, about: '', ...load('jarvis-ajustes-4', {}) };
+let chat = [], state = 'conectando', sample, canSearch = false, tts, dict, Rec, rec, abort, listening = false, heard = '', timer, kick = 0, sayId = 0;
+const LABEL = { ouvindo: 'Terminei de falar', pronto: 'Falar', conectando: 'Falar' };
+const NAME = { ouvindo: 'Ouvindo', pronto: 'Pronto', pensando: 'Trabalhando', falando: 'Falando' };
+const go = (s, t) => { state = s; $('state').textContent = t || NAME[s]; $('talk').textContent = LABEL[s] || 'Parar'; };
+
+// Sphere, from the original project.
+const cv = $('c'), g = cv.getContext('2d'), pts = []; let W, H;
+const N = innerWidth < 700 ? 1500 : 2400;
+for (let i = 0; i < N; i++) { const y = 1 - i / (N - 1) * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653; pts.push([Math.cos(a) * r, y, Math.sin(a) * r, Math.random() * 6.283]); }
+const size = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); });
+size.observe(cv);
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let lvl = 0, rot = 0, spin = .002;
+function frame(now) {
+  requestAnimationFrame(frame); if (!W) return;
+  const t = calm.matches ? 0 : now / 1000, busy = state === 'pensando' || state === 'conectando', talk = state === 'falando';
+  kick *= .94;
+  const goal = talk ? level() : state === 'ouvindo' ? .12 + kick : busy ? .16 + .1 * Math.sin(t * 3.4) : .04 + .03 * Math.sin(t * 1.2);
+  lvl += (goal - lvl) * .2; spin += ((busy ? .014 : talk ? .006 : .0024) - spin) * .04; if (!calm.matches) rot += spin;
+  g.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * .3 * (1 + lvl * .3), glow = g.createRadialGradient(cx, cy, R * .05, cx, cy, R * 1.65);
+  glow.addColorStop(0, `rgba(255,255,255,${.09 + lvl * .22})`); glow.addColorStop(1, 'rgba(255,255,255,0)');
+  g.globalAlpha = 1; g.fillStyle = glow; g.fillRect(0, 0, W, H); g.fillStyle = '#fff';
+  const cr = Math.cos(rot), sr = Math.sin(rot), ci = Math.cos(.42), si = Math.sin(.42), f = talk || state === 'ouvindo' ? .6 : .35;
+  for (const p of pts) {
+    const w = 1 + lvl * f * Math.sin(p[3] + t * 6 + p[1] * 5), x = p[0] * w, y = p[1] * w, z = p[2] * w;
+    const x1 = x * cr + z * sr, z1 = z * cr - x * sr, y1 = y * ci - z1 * si, z2 = y * si + z1 * ci;
+    const d = (z2 + 1.3) / 2.6, e = 1.4 / (1.9 - z2 * .5), s = (.55 + 1.35 * d) * (1 + lvl * .35);
+    g.globalAlpha = Math.max(.04, Math.min(1, .06 + .9 * d * d)); g.fillRect(cx + x1 * R * e - s / 2, cy + y1 * R * e - s / 2, s, s);
+  }
+}
+requestAnimationFrame(frame);
+
+const line = (role, text) => { const p = document.createElement('p'); if (role === 'user') p.className = 'me'; p.textContent = text; $('log').append(p); $('log').scrollTop = 1e9; return p; };
+const draw = () => { $('log').replaceChildren(); chat.forEach(m => line(m.role, m.content)); };
+
+// Two engines: Claude's voice and the phone's. The phone's is used only if chosen, or where Claude's does not exist, so the voice never changes mid-conversation.
+const synth = window.speechSynthesis;
+const phoneVoice = () => { const v = (synth?.getVoices() || []).filter(x => /^pt/i.test(x.lang)); return v.find(x => /male|masc|daniel|antonio|ant\u00f4nio|felipe|ricardo/i.test(x.name) && !/female/i.test(x.name)) || v.find(x => /br/i.test(x.lang)) || v[0]; };
+const phoneLine = text => new Promise((ok, no) => {
+  const u = new SpeechSynthesisUtterance(text), v = phoneVoice(); if (v) u.voice = v;
+  u.lang = 'pt-BR'; u.pitch = .7; u.rate = cfg.rate;
+  const late = setTimeout(() => { synth.cancel(); no(Error('sem-som')); }, 4000);
+  u.onstart = () => clearTimeout(late); u.onend = () => { clearTimeout(late); ok(); };
+  u.onerror = e => { clearTimeout(late); no(Error(e.error)); };
+  window.keep = u; synth.speak(u);
+});
+const engines = {
+  async phone(text, live) {
+    if (!synth) throw Error('sem-voz');
+    synth.cancel();
+    for (const p of text.match(/[^.!?\n]{1,200}[.!?\n]*\s*/g) || [text]) { if (!live()) return; if (p.trim()) await phoneLine(p.trim()); }
+  },
+  async claude(text, live) {
+    if (!tts) throw Error('sem-voz');
+    const opt = { rate: cfg.rate, language: 'pt-BR' }; if (cfg.voice) opt.voice = cfg.voice;
+    for (const p of text.match(/[\s\S]{1,1800}(?:\s|$)|[\s\S]{1,1800}/g) || []) {
+      // Right after listening the microphone may still be closing ("busy"): wait and retry in the same voice.
+      for (let n = 0; ; n++) {
+        if (!live()) return;
+        try { await tts.speak(p, opt); break; }
+        catch (e) { if (n > 7 || !/busy|no_gesture|upstream/.test(e?.code)) throw e; await new Promise(k => setTimeout(k, 600)); }
+      }
+    }
+  },
+};
+async function say(text, end = true) {
+  const id = ++sayId, live = () => id === sayId; let why = [];
+  if (!cfg.mute) {
+    if (end) go('falando');
+    await ttsReady; if (!live()) return;
+    for (const n of ['claude']) {
+      try { await engines[n](text, live); why = null; break; } catch (e) { if (!live()) return; why.push(e?.code || e?.message || 'erro'); }
+    }
+  }
+  if (!live()) return;
+  if (end) go('pronto', why?.length ? 'Sem voz nesta tela. A resposta está escrita abaixo.' : '');
+  if (why?.length) { bar(why.join(' ')); return why.join(', '); }
+}
+const hush = () => { sayId++; synth?.cancel(); tts?.stop(); };
+
+async function ask(q, wav) {
+  q = q.trim(); if (!q || abort) return;
+  hush();
+  if (!sample) return go(state, 'Ainda ligando. Tente de novo em instantes.');
+  $('text').value = ''; const mineLine = line('user', q), p = line('assistant', '…'); go('pensando');
+  let turns = [...chat, { role: 'user', content: q }].slice(-17);
+  if (turns[0].role !== 'user') turns = turns.slice(1);
+  const about = cfg.about.trim();
+  turns[0] = { role: 'user', content: `${PERSONA}\nAgora são ${new Date().toLocaleString('pt-BR')}.${about ? `\nSobre a pessoa: ${about}` : ''}\n\n${turns[0].content}` };
+  const mine = abort = new AbortController(), web = canSearch && cfg.web;
+  const wait = web && setTimeout(() => say('Um instante, Senhor.', false), 3500);
+  try {
+    const r = await sample(turns, { signal: mine.signal, cache: false, webSearch: web, wav, onText: ({ text }) => { if (abort === mine) { p.textContent = text; $('log').scrollTop = 1e9; } } });
+    clearTimeout(wait); if (abort !== mine) return;
+    abort = null; if (r.heard) { q = r.heard; mineLine.textContent = q; } p.textContent = r.text;
+    for (const s of (r.sources || []).slice(0, 3)) if (/^https?:\/\//.test(s.url)) { const a = document.createElement('a'); a.href = s.url; a.textContent = s.title || s.url; $('log').append(a); }
+    p.scrollIntoView({ block: 'nearest' });
+    chat.push({ role: 'user', content: q }, { role: 'assistant', content: r.text }); chat = chat.slice(-40); store('jarvis-conversa', chat); say(r.text);
+  } catch (e) {
+    clearTimeout(wait); if (abort !== mine) return;
+    abort = null; $('text').value = wav ? '' : q; go('pronto');
+    p.textContent = e?.code === 'no_key' ? (askKey(), 'Falta a chave do Google.') : e?.code === 'bad_key' ? (askKey(), 'O Google recusou a chave. Cole outra.') : e?.code === 'rate_limited' ? 'O limite grátis do Google foi atingido. Espere um pouco e tente de novo.' : 'Não consegui responder. Tente de novo.';
+  }
+}
+
+function finish(send) {
+  if (mic) return mic(send);
+  clearTimeout(timer); if (!listening) return; listening = false;
+  const done = () => { const q = $('text').value.trim(); go('pronto', send && !q ? 'Não ouvi nada. Toque em Falar de novo.' : ''); if (send && q) ask(q); };
+  if (dict) dict.stop().then(done, done); else { try { rec.stop(); } catch {} setTimeout(done, 300); }
+}
+const quiet = ms => { clearTimeout(timer); timer = setTimeout(() => finish(true), ms); };
+let fails = 0;
+const help = t => { $('ht').textContent = t + ' Use o Chrome, em um endereço https://. Depois toque no ícone ao lado do endereço, abra Permissões e libere o Microfone.'; $('help').hidden = false; };
+function noMic(code) {
+  clearTimeout(timer); listening = false; fails++;
+  if (dict && Rec) dict = null; // next tap uses the browser's own recognition
+  go('pronto', fails < 2 && Rec ? 'Se você acabou de permitir, toque em Falar de novo.' : 'Microfone bloqueado nesta tela. O microfone do teclado funciona.');
+  if (fails > 1 || !Rec) help('O microfone não foi liberado (' + (code || 'bloqueado') + ').');
+}
+function stop() { if (abort) { abort.abort(); abort = null; $('log').lastElementChild.textContent = 'Interrompido.'; } hush(); go('pronto'); }
+
+$('talk').onclick = () => {
+  if (listening) return finish(true);
+  if (state === 'pensando' || state === 'falando') return stop();
+  heard = ''; $('text').value = ''; listening = true;
+  if (dict) dict.start().catch(e => { if (e?.code === 'dismissed') { listening = false; clearTimeout(timer); go('pronto'); } else noMic(e?.code); });
+  else {
+    rec = new Rec(); rec.lang = 'pt-BR'; rec.interimResults = true;
+    rec.onresult = e => { kick = .4; $('text').value = [...e.results].map(r => r[0].transcript).join(' '); fails = 0; $('help').hidden = true; quiet(1800); };
+    rec.onerror = e => { if (/not-allowed|audio-capture|service|network|language/.test(e.error)) noMic(e.error); };
+    rec.onend = () => finish(true);
+    try { rec.start(); } catch (e) { return noMic(e.name); }
+  }
+  go('ouvindo'); quiet(20000);
+};
+$('form').onsubmit = e => { e.preventDefault(); const q = $('text').value; finish(false); ask(q); };
+$('fresh').onclick = () => { finish(false); if (abort) stop(); hush(); chat = []; store('jarvis-conversa', chat); draw(); go('pronto', 'Conversa nova'); };
+
+const save = () => store('jarvis-ajustes-4', cfg);
+const rate = () => { $('rv').textContent = cfg.rate.toFixed(1).replace('.', ',') + '×'; };
+const sample1 = () => { if (!abort && !listening) say('Às suas ordens, Senhor.'); };
+for (const [id, name] of [['', 'Mordomo'], ['Orus', 'Firme'], ['Algieba', 'Suave'], ['Iapetus', 'Clara'], ['faber', 'Sem limite']]) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', cfg.voice === id);
+  b.onclick = () => { cfg.voice = id; save(); for (const o of $('voices').children) o.setAttribute('aria-pressed', o === b); sample1(); };
+  $('voices').append(b);
+}
+$('rate').value = cfg.rate; rate(); $('mute').checked = cfg.mute; $('web').checked = cfg.web; $('about').value = cfg.about;
+$('rate').oninput = e => { cfg.rate = +e.target.value; rate(); }; $('rate').onchange = () => { save(); sample1(); };
+$('mute').onchange = e => { cfg.mute = e.target.checked; save(); if (cfg.mute) { hush(); if (state === 'falando') go('pronto'); } };
+$('web').onchange = e => { cfg.web = e.target.checked; save(); };
+$('about').oninput = e => { cfg.about = e.target.value; save(); };
+$('gear').onclick = () => $('set').showModal(); $('close').onclick = () => $('set').close();
+
+$('test').onclick = async () => { $('tr').textContent = 'Falando. Confira o volume de mídia do celular.'; const e = await say('Teste de voz. Se está me ouvindo, Senhor, está tudo em ordem.'); $('tr').textContent = e ? e : 'Teste concluído.'; };
+$('copy').onclick = () => navigator.clipboard.writeText(location.href).then(() => { $('copy').textContent = 'Link copiado'; }, () => { $('ht').textContent = 'Copie este link: ' + location.href; });
+
+// Stands in for what claude.ai gave the page: Gemini (free key) answers and speaks. Piper's "Faber" voice (CC0) is the offline choice.
+const URL_LIBS = 'https://cdn.jsdelivr.net/npm/', PIPER = URL_LIBS + '@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
+const MODEL = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx';
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), un64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+
+// The Google key is stored encrypted with the sign-in password.
+let gkey = '', aes;
+const vault = { get: () => load('jarvis-cofre', null), async unlock(pass) {
+  const v = this.get(), salt = v ? un64(v.salt) : crypto.getRandomValues(new Uint8Array(16)); this.salt = salt;
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 300000, salt }, base, 256);
+  try { sessionStorage.setItem('jarvis-chave', b64(raw) + '|' + b64(salt)); } catch {}
+  await this.open(raw);
+}, async open(raw) {
+  aes = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const v = this.get(); if (!v) return;
+  try { gkey = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(v.iv) }, aes, un64(v.data))); } catch {}
+}, async put(k) {
+  gkey = k; const iv = crypto.getRandomValues(new Uint8Array(12));
+  store('jarvis-cofre', { salt: b64(this.salt), iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, new TextEncoder().encode(k))) });
+} };
+
+const API = 'https://generativelanguage.googleapis.com/v1beta/';
+const HEAR = 'A mensagem da pessoa está no áudio. Escreva na primeira linha só a transcrição do que ela disse. Da segunda linha em diante, escreva a sua resposta. Se não der para entender, escreva "(inaudível)" na primeira linha e peça para repetir.';
+async function gemini(model, turns, search, signal, wav) {
+  const r = await fetch(API + 'models/' + model + ':generateContent', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gkey },
+    body: JSON.stringify({ contents: turns.map((m, i) => ({ role: m.role === 'user' ? 'user' : 'model', parts: wav && i === turns.length - 1 ? [{ text: m.content + '\n\n' + HEAR }, { inlineData: { mimeType: 'audio/wav', data: wav } }] : [{ text: m.content }] })), ...(search && { tools: [{ google_search: {} }] }) }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw { status: r.status, message: j.error?.message || '', key: /api.?key/i.test(j.error?.message || '') };
+  const c = j.candidates?.[0], text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+  if (!text) throw { status: 0, message: 'resposta vazia' };
+  const cut = wav ? text.indexOf('\n') : -1;
+  return { text: cut > 0 ? text.slice(cut).trim() : text, heard: cut > 0 ? text.slice(0, cut).trim() : '', sources: (c.groundingMetadata?.groundingChunks || []).map(x => ({ url: x.web?.uri, title: x.web?.title })).filter(x => x.url) };
+}
+const spent = new Set();
+const brain = Object.assign(async (turns, o) => {
+  if (!gkey) throw { code: 'no_key' };
+  let last;
+  // The free tier limits each model separately, and search too: move on when one runs out, and skip it from then on.
+  for (const m of ['gemini-flash-latest', 'gemini-flash-lite-latest']) for (const s of o.webSearch ? [true, false] : [false]) {
+    if (spent.has(m + s)) continue;
+    try { return await gemini(m, turns, s, o.signal, o.wav); }
+    catch (e) { if (o.signal.aborted || e.status === undefined) throw e; if (e.key) throw { code: 'bad_key' }; if (e.status === 429) spent.add(m + s); last = e; }
+  }
+  throw !last || last.status === 429 ? { code: 'rate_limited' } : last;
+}, { limits: async () => ({ webSearch: true }) });
+
+// Voice: a worker turns each sentence into sound, so the sphere never freezes.
+const workerCode = `
+importScripts('${URL_LIBS}onnxruntime-web@1.18.0/dist/ort.wasm.min.js', '${PIPER}.js');
+ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = '${URL_LIBS}onnxruntime-web@1.18.0/dist/';
+let net, wasm, data;
+async function get(url, size, part) {
+  let box; try { box = await caches.open('jarvis-voz-1'); const hit = await box.match(url); if (hit) return await hit.arrayBuffer(); } catch {}
+  const r = await fetch(url); if (!r.ok) throw Error('download ' + r.status);
+  const rd = r.body.getReader(), bits = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); n += value.length; postMessage({ part, got: n, size }); }
+  const blob = new Blob(bits); try { await box.put(url, new Response(blob)); } catch {}
+  return blob.arrayBuffer();
+}
+const ready = (async () => {
+  let model; [model, data, wasm] = await Promise.all([get('${MODEL}', 63201294, 0), get('${PIPER}.data', 18077249, 1), get('${PIPER}.wasm', 635212, 2)]);
+  net = await ort.InferenceSession.create(model);
+})();
+ready.then(() => postMessage({ ready: true }), e => postMessage({ fail: String(e.message || e) }));
+let line = Promise.resolve();
+onmessage = ({ data: q }) => { line = line.then(async () => { try {
+  await ready; const out = [];
+  const m = await createPiperPhonemize({ wasmBinary: wasm, getPreloadedPackage: () => data.slice(0), print: l => out.push(...JSON.parse(l).phoneme_ids, -1), printErr() {}, locateFile: f => f });
+  m.callMain(['-l', 'pt-br', '--input', JSON.stringify([{ text: q.text }]), '--espeak_data', '/espeak-ng-data']);
+  const runs = []; let cur = []; for (const i of out) if (i < 0) { runs.push(cur); cur = []; } else cur.push(i);
+  const pcm = [];
+  for (const ids of runs) { const r = await net.run({ input: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]), input_lengths: new ort.Tensor('int64', BigInt64Array.of(BigInt(ids.length)), [1]), scales: new ort.Tensor('float32', Float32Array.of(.6, q.length, .7), [3]) }); pcm.push(...[r.output.data]); }
+  const all = new Float32Array(pcm.reduce((a, p) => a + p.length, 0)); let at = 0; for (const p of pcm) { all.set(p, at); at += p.length; }
+  postMessage({ id: q.id, pcm: all }, [all.buffer]);
+} catch (e) { postMessage({ id: q.id, error: String(e.message || e) }); } }); };`;
+let ac, meter, wave, playing, readId = 0, wk, seq = 0, voiceUp; const jobs = {}, got = [0, 0, 0];
+const wakeAudio = () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); if (!meter) { meter = ac.createAnalyser(); meter.fftSize = 1024; wave = new Uint8Array(1024); meter.connect(ac.destination); } } catch {} };
+addEventListener('pointerdown', wakeAudio, true); addEventListener('click', wakeAudio, true);
+const level = () => { if (!playing) return .1; meter.getByteTimeDomainData(wave); let s = 0; for (const v of wave) s += ((v - 128) / 128) ** 2; return Math.min(1, Math.sqrt(s / 1024) * 4.5); };
+const bar = t => { $('vl').textContent = t; $('vl').hidden = !t; };
+function startVoice() {
+  return voiceUp ??= new Promise((ok, no) => {
+    const fail = m => { bar('A voz não carregou (' + m + '). Confira a internet e recarregue a página.'); no({ code: 'voz: ' + m }); };
+    wk = new Worker(URL.createObjectURL(new Blob([workerCode], { type: 'text/javascript' })));
+    wk.onerror = e => fail(e.message || 'erro');
+    wk.onmessage = ({ data: d }) => {
+      if (d.ready) { bar(''); ok(); } else if (d.fail) fail(d.fail);
+      else if (d.size) { got[d.part] = d.got; const pc = Math.min(99, Math.round(got.reduce((a, b) => a + b) / 81913755 * 100)); bar('Baixando a voz (só na primeira vez): ' + pc + '%'); }
+      else { const j = jobs[d.id]; delete jobs[d.id]; d.error ? j?.no({ code: d.error }) : j?.ok(d.pcm); }
+    };
+  });
+}
+
+const make = (text, rate, pitch) => new Promise((ok, no) => { const id = ++seq; jobs[id] = { ok, no }; wk.postMessage({ id, text, length: pitch / rate }); });
+// Natural voice: one Google request per answer. Anything already said is kept on the phone and costs nothing again.
+async function natural(text, voice, rate) {
+  const tone = 'calmo, seguro e elegante, como um mordomo britânico, voz grave, ' + (rate < .9 ? 'bem devagar' : rate > 1.15 ? 'ritmo rápido' : 'ritmo natural');
+  const id = location.origin + '/fala/' + encodeURIComponent([voice, rate, text].join('|')); let box;
+  try { box = await caches.open('jarvis-falas-1'); const hit = await box.match(id); if (hit) return ac.decodeAudioData(await hit.arrayBuffer()); } catch {}
+  if (!gkey) throw { code: 'Falta a chave do Google. Abra Ajustes para colar.' };
+  let last;
+  for (const m of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview']) {
+    if (spent.has(m)) continue;
+    const res = await fetch(API + 'models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gkey }, body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: `Leia em português do Brasil, em tom ${tone}: ${text}` }] }],
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }) });
+    const j = await res.json().catch(() => ({})), d = j.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
+    if (!res.ok || !d) { last = res.ok ? 'sem áudio' : res.status; if (res.status === 429) spent.add(m); continue; }
+    let wav = un64(d.data);
+    if (String.fromCharCode(...wav.slice(0, 4)) !== 'RIFF' && !/mp3|mpeg|ogg/.test(d.mimeType)) { // bare 16-bit samples: add a WAV header
+      const hz = +(/rate=(\d+)/.exec(d.mimeType)?.[1] || 24000), h = new DataView(new ArrayBuffer(44)), put = (i, t) => [...t].forEach((c, k) => h.setUint8(i + k, c.charCodeAt(0)));
+      put(0, 'RIFF'); h.setUint32(4, 36 + wav.length, true); put(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true); h.setUint32(24, hz, true); h.setUint32(28, hz * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); put(36, 'data'); h.setUint32(40, wav.length, true);
+      const all = new Uint8Array(44 + wav.length); all.set(new Uint8Array(h.buffer)); all.set(wav, 44); wav = all;
+    }
+    if (text.length < 60) try { await box.put(id, new Response(wav.slice())); } catch {}
+    return ac.decodeAudioData(wav.buffer);
+  }
+  throw { code: !last || last === 429 ? 'As falas grátis de hoje acabaram. Continuo por texto, ou escolha a voz Sem limite em Ajustes.' : 'A voz do Google falhou (' + last + ').' };
+}
+const awake = async () => { wakeAudio(); if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise(k => setTimeout(k, 800))]); if (ac.state !== 'running') throw { code: 'O navegador bloqueou o som. Toque na tela e tente de novo.' }; };
+const play = (buf, pitch) => new Promise(done => { const n = ac.createBufferSource(); n.buffer = buf; n.playbackRate.value = pitch; n.connect(meter); n.onended = () => { if (playing === n) playing = null; done(); }; playing = n; n.start(); });
+const mouth = {
+  async speak(text, { rate = 1, voice = '' } = {}) {
+    const me = ++readId; playing?.stop(); playing = null;
+    if (voice !== 'faber') { bar(''); await awake(); const buf = await natural(text, voice || 'Charon', rate); if (me === readId) await play(buf, 1); return; }
+    await startVoice();
+    const pitch = .92, parts = (text.match(/[^.!?\n]{1,220}[.!?\n]*\s*/g) || []).map(t => t.trim()).filter(t => /[\p{L}\p{N}]/u.test(t));
+    let next = parts.length && make(parts[0], rate, pitch);
+    for (let i = 0; i < parts.length; i++) {
+      const pcm = await next; if (me !== readId) return;
+      if (i + 1 < parts.length) { next = make(parts[i + 1], rate, pitch); next.catch(() => {}); }
+      await awake(); const buf = ac.createBuffer(1, pcm.length, 22050); buf.copyToChannel(pcm, 0); await play(buf, pitch);
+      if (me !== readId) return;
+    }
+  },
+  stop() { readId++; playing?.stop(); playing = null; },
+};
+const HELLO = 'Bem-vindo de volta, Senhor. Estou às suas ordens.';
+const askKey = () => { $('kbox').showModal(); };
+$('kf').onsubmit = async e => {
+  e.preventDefault(); const k = $('ki').value.trim(); if (!k) return; $('kr').textContent = 'Conferindo';
+  try {
+    const r = await fetch(API + 'models?pageSize=1', { headers: { 'x-goog-api-key': k } });
+    if (!r.ok) { $('kr').textContent = 'O Google não aceitou essa chave. Copie de novo, inteira.'; return; }
+    await vault.put(k); $('ki').value = ''; $('kr').textContent = ''; $('kbox').close(); say(HELLO);
+  } catch { $('kr').textContent = 'Sem internet. Tente de novo.'; }
+};
+$('kc').onclick = () => $('kbox').close(); $('chave').onclick = () => { $('set').close(); askKey(); };
+const afterLogin = async pass => { await vault.unlock(pass); if (gkey) say(HELLO); else go('pronto'); if (cfg.voice === 'faber') startVoice().catch(() => {}); if (!gkey) askKey(); };
+const resume = async () => { const [raw, salt] = (sessionStorage.getItem('jarvis-chave') || '|').split('|'); vault.salt = un64(salt); await vault.open(un64(raw)); if (cfg.voice === 'faber') startVoice().catch(() => {}); if (!gkey) askKey(); };
+const use = async n => ({ sample: brain, tts: mouth })[n] || null;
+
+// Listening: record, stop at silence, and send the sound itself to Gemini. Needs only the ordinary microphone permission.
+let mic = null;
+const framed = (() => { try { return window.top !== window; } catch { return true; } })();
+const place = framed ? 'O Jarvis está aberto dentro de outro aplicativo, em modo de prévia.' : !/^https:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? 'O Jarvis foi aberto direto do arquivo baixado.' : '';
+if (place) { $('wt').textContent = place; $('where').hidden = false; }
+$('wgo').onclick = () => { $('where').hidden = true; };
+const micHelp = e => {
+  const n = e?.name || 'bloqueado';
+  $('ht').textContent = place ? place + ' Assim o microfone é bloqueado. Abra pelo endereço https:// do seu site, no Chrome.'
+    : n === 'NotFoundError' || n === 'NotReadableError' ? 'O microfone está ocupado por outro app. Feche ligações e gravadores e tente de novo. (' + n + ')'
+    : 'O microfone está bloqueado (' + n + '). 1: toque no ícone à esquerda do endereço, em Permissões, e permita o Microfone. 2: se não aparecer, abra as Configurações do celular, Apps, Chrome, Permissões, Microfone, e permita. Depois recarregue.';
+  $('help').hidden = false; go('pronto', 'Microfone bloqueado');
+};
+async function toWav(blob) { // 16 kHz mono, a format Gemini accepts
+  const a = await ac.decodeAudioData(await blob.arrayBuffer()), off = new OfflineAudioContext(1, Math.ceil(a.duration * 16000), 16000), n = off.createBufferSource();
+  n.buffer = a; n.connect(off.destination); n.start(); const f = (await off.startRendering()).getChannelData(0);
+  const v = new DataView(new ArrayBuffer(44 + f.length * 2)), put = (i, t) => [...t].forEach((c, k) => v.setUint8(i + k, c.charCodeAt(0)));
+  put(0, 'RIFF'); v.setUint32(4, 36 + f.length * 2, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); put(36, 'data'); v.setUint32(40, f.length * 2, true);
+  f.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+  const u = new Uint8Array(v.buffer); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(t);
+}
+const oldTalk = $('talk').onclick;
+let opening = false;
+$('talk').hidden = false;
+$('talk').onclick = async () => {
+  if (mic) return mic(true);
+  if (opening) return;
+  if (state === 'pensando' || state === 'falando') return stop();
+  if (!gkey) return askKey();
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return Rec && !place ? oldTalk() : micHelp();
+  hush(); wakeAudio(); $('help').hidden = true; opening = true; go('pronto', 'Abrindo o microfone');
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { opening = false; return micHelp(e); }
+  opening = false;
+  const ear = ac.createAnalyser(), src = ac.createMediaStreamSource(st), buf = new Uint8Array(1024), rec = new MediaRecorder(st), bits = [];
+  ear.fftSize = 1024; src.connect(ear); rec.ondataavailable = e => bits.push(e.data);
+  const t0 = performance.now(); let floor = .02, heardAt = 0, voiced = 0, peak = 0;
+  const tick = setInterval(() => {
+    ear.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += ((v - 128) / 128) ** 2; const v = Math.sqrt(s / 1024), now = performance.now();
+    kick = Math.min(1, v * 4.5); peak = Math.max(peak, v);
+    if (v > Math.max(.012, floor * 2.2)) { heardAt = now; voiced++; } else floor = Math.min(.05, floor * .95 + v * .05);
+    if (voiced > 4 && now - heardAt > 1500) mic?.(true); else if (voiced <= 4 && now - t0 > 9000 || now - t0 > 30000) mic?.(true);
+  }, 50);
+  mic = send => {
+    mic = null; clearInterval(tick); const long = performance.now() - t0 > 400;
+    rec.onstop = async () => {
+      st.getTracks().forEach(t => t.stop()); src.disconnect(); if (!send) return;
+      if (!long || peak < .004) return go('pronto', 'Não ouvi nada. Toque em Falar e fale mais perto.');
+      try { const wav = await toWav(new Blob(bits, { type: rec.mimeType })); ask('Mensagem de voz', wav); } catch (e) { go('pronto', 'Não consegui ler a gravação (' + (e.name || e) + ').'); }
+    };
+    rec.stop(); go(send ? 'pensando' : 'pronto', send ? 'Entendendo' : '');
+  };
+  rec.start(); go('ouvindo');
+};
+
+// Sign-in: only a salted hash is kept here, never the password.
+const SALT = '2ec013ff8e89b586a4ca388176b44d80', HASH = 'eb9ef727847416863f59281c23d269da9e61ca7a222118ad0da9b7c4865dcc2e';
+const enter = () => { $('login').hidden = true; };
+try { if (sessionStorage.getItem('jarvis-dentro') === HASH) { enter(); resume().catch(() => {}); } } catch {}
+$('lf').onsubmit = async e => {
+  e.preventDefault(); $('lb').disabled = true; $('lerr').textContent = '';
+  wakeAudio(); // unlocks sound during the tap
+  if (!window.crypto?.subtle) { $('lb').disabled = false; $('lerr').textContent = 'Abra esta página por um endereço https://.'; return; }
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode($('lu').value.trim().toLowerCase() + ':' + $('lp').value.trim()), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 300000, salt: Uint8Array.from(SALT.match(/../g), x => parseInt(x, 16)) }, key, 256);
+  const hex = [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const pass = $('lp').value.trim(); $('lb').disabled = false; $('lp').value = '';
+  if (hex !== HASH) { $('lerr').textContent = 'Usuário ou senha incorretos.'; return; }
+  try { sessionStorage.setItem('jarvis-dentro', HASH); } catch {}
+  enter(); await afterLogin(pass);
+};
+
+const start = d => { chat = d?.chat || load('jarvis-conversa', []); $('text').value = d?.draft || ''; draw(); };
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ chat, draft: $('text').value }));
+hot?.ready ? hot.ready(start) : start();
+
+use('sample').then(async s => {
+  sample = s; if (state === 'conectando') go('pronto', s ? '' : 'Não consegui ligar.');
+  if (s) try { canSearch = !!(await s.limits()).webSearch; $('wbox').hidden = !canSearch; } catch {}
+});
+const ttsReady = Promise.race([use('tts').then(t => { tts = t; }), new Promise(k => setTimeout(k, 8000))]);
+Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+}
+</script></body></html>
