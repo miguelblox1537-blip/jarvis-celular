@@ -58,7 +58,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <div id="login"><form id="lf"><h2>Jarvis</h2>
 <label for="lu">Usuário</label><input id="lu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 <label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required>
-<button id="lb">Entrar</button><p class="note">Versão 7</p><p id="lerr" role="alert"></p></form></div>
+<button id="lb">Entrar</button><p class="note">Versão 8</p><p id="lerr" role="alert"></p></form></div>
 <header><h1>Jarvis</h1><button id="fresh" type="button">Nova conversa</button><button id="gear" type="button">Ajustes</button></header>
 <div id="help" hidden><p id="ht"></p><button id="copy" type="button">Copiar link</button></div>
 <div id="orb"><canvas id="c" aria-hidden="true"></canvas></div>
@@ -77,7 +77,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <label class="check" id="wbox" hidden><input id="web" type="checkbox"> Pesquisar na internet quando precisar</label>
 <label for="about">Sobre você</label><textarea id="about" placeholder="Seu nome, como quer ser chamado, do que você gosta"></textarea>
 <p class="note">Fica salvo só neste navegador e vai junto com cada pergunta ao Google Gemini.</p>
-<p class="note" id="dbg">Versão 7.</p>
+<p class="note" id="dbg">Versão 8.</p>
 <button id="chave" type="button" style="width:100%;margin-top:14px;background:#2a2a2d">Trocar a chave do Google</button>
 <button id="close" type="button">Pronto</button></dialog>
 <dialog id="kbox" aria-labelledby="kh"><form id="kf" style="display:block;padding:0"><h2 id="kh">Ligar o cérebro</h2>
@@ -179,6 +179,10 @@ async function say(text, end = true) {
 }
 const hush = () => { sayId++; synth?.cancel(); tts?.stop(); };
 
+function systemNow() {
+  const about = cfg.about.trim();
+  return `${PERSONA}\nAgora são ${new Date().toLocaleString('pt-BR')}.${about ? `\nSobre a pessoa: ${about}` : ''}`;
+}
 async function ask(q, wav) {
   q = q.trim(); if (!q || abort) return;
   hush();
@@ -186,8 +190,7 @@ async function ask(q, wav) {
   $('text').value = ''; const mineLine = line('user', q), p = line('assistant', '…'); go('pensando');
   let turns = [...chat, { role: 'user', content: q }].slice(-17);
   if (turns[0].role !== 'user') turns = turns.slice(1);
-  const about = cfg.about.trim();
-  const system = `${PERSONA}\nAgora são ${new Date().toLocaleString('pt-BR')}.${about ? `\nSobre a pessoa: ${about}` : ''}`;
+  const system = systemNow();
   const mine = abort = new AbortController(), web = canSearch && cfg.web;
   const wait = 0;
   try {
@@ -196,6 +199,7 @@ async function ask(q, wav) {
     abort = null; if (r.heard) { q = r.heard; mineLine.textContent = q; } p.textContent = r.text;
     for (const s of (r.sources || []).slice(0, 3)) if (/^https?:\/\//.test(s.url)) { const a = document.createElement('a'); a.href = s.url; a.textContent = s.title || s.url; $('log').append(a); }
     p.scrollIntoView({ block: 'nearest' });
+    if (r.live) { const id = ++sayId, room = chat, full = await r.live(t => { p.textContent = t || '…'; p.scrollIntoView({ block: 'nearest' }); }); if (room !== chat) return; if (full) p.textContent = full; chat.push({ role: 'user', content: q }, { role: 'assistant', content: full || '(respondi por voz)' }); chat = chat.slice(-40); store('jarvis-conversa-7', chat); if (id === sayId) go('pronto'); return report(); }
     if (!r.skip) chat.push({ role: 'user', content: q }, { role: 'assistant', content: r.text }); chat = chat.slice(-40); store('jarvis-conversa-7', chat); say(r.text).finally(report);
   } catch (e) {
     clearTimeout(wait); if (abort !== mine) return;
@@ -256,7 +260,7 @@ $('gear').onclick = () => $('set').showModal(); $('close').onclick = () => $('se
 $('test').onclick = async () => { $('tr').textContent = 'Falando. Confira o volume de mídia do celular.'; const e = await say('Teste de voz. Se está me ouvindo, Senhor, está tudo em ordem.'); $('tr').textContent = e ? e : 'Teste concluído.'; };
 $('copy').onclick = () => navigator.clipboard.writeText(location.href).then(() => { $('copy').textContent = 'Link copiado'; }, () => { $('ht').textContent = 'Copie este link: ' + location.href; });
 
-const VERSION = 7;
+const VERSION = 8;
 // Stands in for what claude.ai gave the page: Gemini (free key) answers and speaks. Piper's "Faber" voice (CC0) is the offline choice.
 const URL_LIBS = 'https://cdn.jsdelivr.net/npm/', PIPER = URL_LIBS + '@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
 const MODEL = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx';
@@ -281,7 +285,7 @@ const vault = { get: () => load('jarvis-cofre', null), async unlock(pass) {
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
 const used = {};
-const report = () => { $('dbg').textContent = `Versão ${VERSION}. Última resposta: ouvido por ${used.ear || '-'}, pensado por ${used.brain || '-'}, falado por ${used.voice || '-'}.`; };
+const report = () => { $('dbg').textContent = `Versão ${VERSION}. Última resposta: ouvido por ${used.ear || '-'}, pensado por ${used.brain || '-'}, falado por ${used.voice || '-'}.${used.wait ? ` Começou a falar em ${(used.wait / 1000).toFixed(1).replace('.', ',')} s.` : ''}${used.live ? ' Conversa ao vivo: ' + used.live + '.' : ''}`; };
 // A fetch that gives up: a request that never answers must not leave Jarvis silent.
 async function quick(url, opt, ms, signal) {
   const c = new AbortController(), off = () => c.abort(), t = setTimeout(off, ms); signal?.addEventListener('abort', off);
@@ -334,10 +338,12 @@ const brain = Object.assign(async (turns, o) => {
     turns = [...turns.slice(0, -1), { role: 'user', content: heard }];
   }
   const q = turns.at(-1).content; let extra = '', found = [], r;
-  const models = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+  if (canLive()) try { return { ...(await answerLive(q, o)), heard }; } catch (e) { if (o.signal.aborted) throw e; used.live = 'falhou, ' + (e.status || e.code || e.message || e); }
+  link?.drop(); // this turn goes the slower way: a new line will be told about it
+  const models = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
   const run = search => firstFree(models.map(m => m + (search ? '|busca' : '')), n => { used.brain = n; return gemini(n.split('|')[0], turns, search, o.signal, null, o.system + extra); }, o.signal);
   // Answer straight away. Search only when asked to, or when the model says that it needs today's facts.
-  let look = o.webSearch && /(^|\s)(pesquis|busque|busca |procure|googl)|na internet/i.test(q);
+  let look = o.webSearch && asksSearch(q);
   if (o.webSearch && !look) {
     extra = '\nVocê responde com o que já sabe. Só se a resposta depender de informação que muda (notícias, cotação, clima, placar, preço, algo recente), escreva apenas [PESQUISAR] e nada mais. Conversa, cumprimento, opinião, conta, explicação, criação e assunto conhecido nunca precisam disso.';
     r = await run(false); extra = '';
@@ -409,12 +415,15 @@ const make = (text, rate, pitch) => new Promise((ok, no) => { const id = ++seq; 
 // Natural voice: one Google request per answer. Anything already said is kept on the phone and costs nothing again.
 // Second way to the same voice: Google's live conversation service, with its own quota. It is asked only to read, and what it said is checked.
 let liveNames;
+async function liveModels() {
+  if (liveNames) return liveNames;
+  const r = await quick(API + 'models?pageSize=1000', { headers: { 'x-goog-api-key': gkey } }, 6000).catch(() => null), rank = n => { const i = ['gemini-live-1', 'gemini-3.8-live', 'gemini-4-live'].indexOf(n); return i < 0 ? 9 : i; };
+  if (!r?.ok) throw { status: 'sem lista' };
+  const names = (r.j.models || []).filter(m => m.supportedGenerationMethods?.includes('bidiGenerateContent')).map(m => m.name.replace('models/', '')).filter(n => /live|native-audio/.test(n) && !/translate|duplex/.test(n)).sort((a, b) => rank(a) - rank(b));
+  return liveNames = names.length ? names : ['gemini-live-1'];
+}
 async function spoken(text, voice, live) {
-  if (!liveNames) {
-    const r = await quick(API + 'models?pageSize=1000', { headers: { 'x-goog-api-key': gkey } }, 6000).catch(() => null), rank = n => { const i = ['gemini-live-1', 'gemini-3.8-live', 'gemini-4-live'].indexOf(n); return i < 0 ? 9 : i; };
-    const names = (r?.j.models || []).filter(m => m.supportedGenerationMethods?.includes('bidiGenerateContent')).map(m => m.name.replace('models/', '')).filter(n => /live|native-audio/.test(n) && !/translate|duplex/.test(n)).sort((a, b) => rank(a) - rank(b));
-    if (names.length) liveNames = names; else if (!r?.ok) throw { status: 'sem lista' }; else liveNames = ['gemini-live-1'];
-  }
+  await liveModels();
   let last = 'sem modelo';
   for (const m of liveNames.slice(0, 3)) {
     if (spent.has(m)) { last = 429; continue; }
@@ -489,10 +498,111 @@ const play = (buf, pitch, again) => new Promise(done => {
   const z = setTimeout(fin, (buf.duration / pitch + 2.5) * 1000);
   n.onended = fin; playing = n; n.start();
 });
+// Sound that starts while the rest is still arriving.
+function speaker(pitch) {
+  const all = [], on = new Set(); let next = 0, closed = false, over = false, tell, moved = false, tries = 0, check, stuck;
+  const done = new Promise(k => { tell = k; });
+  const fin = () => { if (over) return; over = true; clearTimeout(check); clearTimeout(stuck); if (playing === me) playing = null; tell(); };
+  const maybe = () => { if (closed && !on.size) fin(); };
+  const put = b => {
+    const n = ac.createBufferSource(); n.buffer = b; n.playbackRate.value = pitch; n.connect(meter);
+    next = Math.max(ac.currentTime + (next ? .02 : .06), next); n.start(next); next += b.duration / pitch; on.add(n); n.onended = () => { on.delete(n); maybe(); };
+  };
+  const me = { done, stop() { for (const n of on) { n.onended = null; try { n.stop(); } catch {} } on.clear(); fin(); },
+    add(bytes, hz) {
+      if (over) return; const n = bytes.length >> 1; if (!n) return;
+      const b = ac.createBuffer(1, n, hz), f = b.getChannelData(0), v = new DataView(bytes.buffer, bytes.byteOffset, n * 2); for (let i = 0; i < n; i++) f[i] = v.getInt16(i * 2, true) / 32768;
+      all.push(b); playing = me; put(b);
+      if (!check) { const at = ac.currentTime, mine = ac; check = setTimeout(async () => { // sound suspended by the phone: open a new output and start over
+        if (over || mine.currentTime > at + .05 || tries++) return;
+        for (const x of on) x.onended = null; on.clear(); next = 0; newAudio(); try { await awake(); } catch {} if (!over) { all.forEach(put); if (closed) guard(); }
+      }, 700); }
+    },
+    close() { if (closed) return; closed = true; maybe(); if (!over) guard(); } };
+  const guard = () => { clearTimeout(stuck); stuck = setTimeout(fin, (Math.max(0, next - ac.currentTime) + 2.5) * 1000); };
+  return me;
+}
+// The fast way: one line kept open to Google's live conversation service. It thinks and speaks at the same time.
+let link;
+const canLive = () => gkey && !cfg.mute && cfg.voice !== 'faber' && !place;
+function connect() {
+  if (link && !link.dead && Date.now() - link.born < 480000) return link;
+  link?.drop();
+  const L = link = { born: Date.now(), dead: false, turn: null, tools: true, drop() { L.dead = true; if (link === L) link = null; const w = L.ws; if (w) { w.onclose = w.onerror = w.onmessage = null; try { w.close(); } catch {} } } };
+  L.ready = (async () => {
+    let last = 'sem modelo';
+    for (const m of (await liveModels()).slice(0, 3)) {
+      if (spent.has('vivo|' + m)) { last = 'descansando'; continue; }
+      for (const tools of [cfg.web, false]) {
+        try { await dial(L, m, tools); L.model = m; L.tools = tools; return; }
+        catch (e) { if (L.dead) throw e; last = e.status; spent.until['vivo|' + m] = Date.now() + (/^fechou 1(008|011|003)/.test(last) ? 6e5 : 45000); if (!tools || !/^fechou 100[78]/.test(last)) break; }
+      }
+    }
+    throw { status: last };
+  })();
+  L.ready.catch(e => { used.live = 'falhou, ' + (e.status || e.message || e); L.dead = true; if (link === L) link = null; });
+  return L;
+}
+const dial = (L, model, tools) => new Promise((ok, no) => {
+  const ws = L.ws = new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(gkey)); let up = false;
+  const bad = status => { clearTimeout(t); ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch {} if (!up) return no({ status }); L.dead = true; if (link === L) link = null; L.turn?.lost(status); };
+  const t = setTimeout(() => bad('demorou'), 6000);
+  const past = chat.slice(-14).map(m => (m.role === 'user' ? 'Pessoa: ' : 'Jarvis: ') + m.content.slice(0, 500)).join('\n');
+  ws.onopen = () => ws.send(JSON.stringify({ setup: { model: 'models/' + model, generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice || 'Charon' } } } }, outputAudioTranscription: {},
+    systemInstruction: { parts: [{ text: systemNow() + '\nFale com voz calma e grave. Responda na hora, sem introdução.' + (tools ? ' Use a ferramenta pesquisar só se pedirem uma pesquisa ou se a resposta depender de informação que muda, como notícia, cotação, clima, placar ou preço.' : '') + (past ? '\n\nA conversa até agora, para você lembrar:\n' + past : '') }] },
+    ...(tools && { tools: [{ functionDeclarations: [{ name: 'pesquisar', description: 'Pesquisa informação atual na internet.', parameters: { type: 'OBJECT', properties: { assunto: { type: 'STRING', description: 'O que pesquisar, em português' } }, required: ['assunto'] } }] }] }) } }));
+  ws.onerror = () => bad('conexão'); ws.onclose = e => bad('fechou ' + e.code + ' ' + String(e.reason).slice(0, 80));
+  let line = Promise.resolve();
+  ws.onmessage = e => { line = line.then(async () => {
+    const d = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text());
+    if (d.setupComplete) { up = true; clearTimeout(t); return ok(); }
+    if (d.goAway) L.born = 0; // closing soon: the next question opens a new line
+    L.turn?.on(d).catch(() => {});
+  }).catch(() => {}); };
+});
+// Facts from the internet, as text.
+async function lookup(q, signal) {
+  let r; try { r = await firstFree(['gemini-flash-lite-latest|busca', 'gemini-flash-latest|busca'], n => gemini(n.split('|')[0], [{ role: 'user', content: q }], true, signal, null, 'Pesquise na internet e responda em português do Brasil, só com os fatos, em até 6 frases. Hoje é ' + new Date().toLocaleString('pt-BR') + '.'), signal); if (r.sources.length) return r; } catch (e) { if (signal.aborted) throw e; }
+  const w = await wiki(q, signal); return { text: w.map(f => f.title + ': ' + f.text).join('\n\n') || r?.text || 'A pesquisa não está disponível agora. Responda com o que você sabe e avise que pode estar desatualizado.', sources: w };
+}
+const asksSearch = q => /(^|\s)(pesquis|busque|busca |procure|googl)|na internet/i.test(q), asksNow = q => /not[ií]cia|cota[cç][aã]o|d[oó]lar|\beuro\b|bitcoin|previs[aã]o|\bclima\b|vai chover|placar|quem ganhou|pre[cç]o|quanto custa|[uú]ltim[ao]s? /i.test(q);
+// Resolves as soon as he starts to speak; live(show) then follows him to the end and gives the whole text.
+async function answerLive(q, o) {
+  const L = connect(); let slow;
+  await Promise.race([L.ready, new Promise((_, no) => { slow = setTimeout(() => no({ status: 'demorou para ligar' }), 3500); })]).finally(() => clearTimeout(slow));
+  await awake(); let say = q, sources = [];
+  if (o.webSearch && (asksSearch(q) || !L.tools && asksNow(q))) { go('pensando', 'Pesquisando'); const f = await lookup(q, o.signal); sources = f.sources; say = q + '\n\n(Resultado da pesquisa, para você contar com suas palavras: ' + f.text.slice(0, 3000) + ')'; }
+  if (L.dead) throw { status: 'caiu' };
+  return new Promise((ok, no) => {
+    let text = '', first = false, whole = false, tool = 0, show = () => {}, t; const box = speaker(1 + (cfg.rate - 1) * .6);
+    const finish = () => { clearTimeout(t); o.signal.removeEventListener('abort', quit); if (L.turn === turn) L.turn = null; box.close(); };
+    const fail = status => { if (first) return finish(); clearTimeout(t); o.signal.removeEventListener('abort', quit); L.turn = null; L.drop(); box.stop(); if (status !== 'cancelado') spent.until['vivo|' + L.model] = Date.now() + 90000; no({ status }); };
+    const quit = () => fail('cancelado');
+    const wait = ms => { clearTimeout(t); t = setTimeout(() => { if (first) L.drop(); fail('demorou'); }, ms); };
+    const turn = L.turn = { lost: fail, async on(d) {
+      const c = d.serverContent;
+      if (d.toolCall) {
+        tool++; clearTimeout(t); if (!first) go('pensando', 'Pesquisando');
+        const out = await Promise.all((d.toolCall.functionCalls || []).map(async f => { const x = await lookup(f.args?.assunto || q, o.signal).catch(() => ({ text: 'A pesquisa falhou.', sources: [] })); sources.push(...x.sources); return { id: f.id, name: f.name, response: { resultado: x.text.slice(0, 3000) } }; }));
+        tool--; if (L.turn !== turn || L.dead) return; L.ws.send(JSON.stringify({ toolResponse: { functionResponses: out } })); return wait(10000);
+      }
+      if (!c) return;
+      if (c.outputTranscription?.text) { text += c.outputTranscription.text; show(text); }
+      for (const p of c.modelTurn?.parts || []) if (p.inlineData) {
+        box.add(un64(p.inlineData.data), +(/rate=(\d+)/.exec(p.inlineData.mimeType)?.[1] || 24000));
+        if (!first) { first = true; used.wait = performance.now() - busyAt; used.brain = used.voice = used.live = L.model; go('falando');
+          ok({ text, sources, live: async f => { show = f; f(text); await box.done; if (!whole) { finish(); L.drop(); } return text.trim(); } }); }
+      }
+      if (first && !tool) wait(6000);
+      if ((c.generationComplete || c.turnComplete) && first && !tool) { whole = true; finish(); }
+    } };
+    o.signal.addEventListener('abort', quit); L.ws.send(JSON.stringify({ realtimeInput: { text: say } })); wait(4500);
+  });
+}
 const mouth = {
   async speak(text, { rate = 1, voice = '' } = {}) {
     const me = ++readId; playing?.stop(); playing = null;
-    if (voice !== 'faber') { bar(''); await awake(); const buf = await natural(text, voice || 'Charon', () => me === readId); if (buf && me === readId) await play(buf, 1 + (rate - 1) * .6); return; }
+    if (voice !== 'faber') { bar(''); await awake(); const buf = await natural(text, voice || 'Charon', () => me === readId); if (buf && me === readId) { used.wait = performance.now() - busyAt; await play(buf, 1 + (rate - 1) * .6); } return; }
     await startVoice();
     const pitch = .92, parts = (text.match(/[^.!?\n]{1,220}[.!?\n]*\s*/g) || []).map(t => t.trim()).filter(t => /[\p{L}\p{N}]/u.test(t));
     let next = parts.length && make(parts[0], rate, pitch);
@@ -512,11 +622,11 @@ $('kf').onsubmit = async e => {
   try {
     const r = await fetch(API + 'models?pageSize=1', { headers: { 'x-goog-api-key': k } });
     if (!r.ok) { $('kr').textContent = 'O Google não aceitou essa chave. Copie de novo, inteira.'; return; }
-    await vault.put(k); $('ki').value = ''; $('kr').textContent = ''; $('kbox').close(); say(HELLO);
+    await vault.put(k); $('ki').value = ''; $('kr').textContent = ''; $('kbox').close(); liveNames = null; say(HELLO); if (canLive()) connect();
   } catch { $('kr').textContent = 'Sem internet. Tente de novo.'; }
 };
 $('kc').onclick = () => $('kbox').close(); $('chave').onclick = () => { $('set').close(); askKey(); };
-const afterLogin = async pass => { await vault.unlock(pass); if (gkey) say(HELLO); else go('pronto'); if (cfg.voice === 'faber') startVoice().catch(() => {}); if (!gkey) askKey(); };
+const afterLogin = async pass => { await vault.unlock(pass); if (gkey) { say(HELLO); if (canLive()) connect(); } else go('pronto'); if (cfg.voice === 'faber') startVoice().catch(() => {}); if (!gkey) askKey(); };
 const resume = async () => { const [raw, salt] = (sessionStorage.getItem('jarvis-chave') || '|').split('|'); vault.salt = un64(salt); await vault.open(un64(raw)); if (cfg.voice === 'faber') startVoice().catch(() => {}); if (!gkey) askKey(); };
 const use = async n => ({ sample: brain, tts: mouth })[n] || null;
 
@@ -559,10 +669,10 @@ function dictate() {
   };
   const deaf = () => { bad = 'mudo'; words = ''; try { rec.abort(); } catch {} end(); bar('Não consegui ouvir. Fale de novo agora, por favor.'); setTimeout(() => bar(''), 5000); };
   rec.onstart = () => { if (!started) quiet = setTimeout(deaf, 9000); started = true; if (!over) go('ouvindo'); };
-  rec.onresult = e => { started = true; words = joined([...e.results]); $('text').value = words; kick = .5; clearTimeout(quiet); quiet = setTimeout(() => mic?.(true), 3000); };
+  rec.onresult = e => { started = true; words = joined([...e.results]); $('text').value = words; kick = .5; clearTimeout(quiet); const last = e.results[e.results.length - 1]; quiet = setTimeout(() => mic?.(true), last.isFinal ? 150 : 1300); };
   rec.onerror = e => { started = true; bad ||= e.error; };
   rec.onend = end;
-  mic = send => { if (!send) { bad = 'cancelado'; words = ''; $('text').value = ''; rec.abort(); return end(); } go('pensando', 'Entendendo'); rec.stop(); setTimeout(end, 1500); };
+  mic = send => { if (!send) { bad = 'cancelado'; words = ''; $('text').value = ''; rec.abort(); return end(); } go('pensando', 'Entendendo'); rec.stop(); setTimeout(end, words ? 250 : 1500); };
   try { rec.start(); go('ouvindo', 'Abrindo o microfone'); } catch (e) { bad = e.name; end(); }
 }
 $('talk').hidden = false;
@@ -573,6 +683,7 @@ $('talk').onclick = () => {
   if (!gkey) return askKey();
   if (place) return micHelp();
   hush(); $('text').value = ''; $('help').hidden = true;
+  setTimeout(() => { if (canLive()) connect(); }); // after an interrupted answer has been put away
   Rec && !recBad ? dictate() : record();
 };
 async function record() {
@@ -588,7 +699,7 @@ async function record() {
     ear.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += ((v - 128) / 128) ** 2; const v = Math.sqrt(s / 1024), now = performance.now();
     kick = Math.min(1, v * 4.5); peak = Math.max(peak, v);
     if (v > Math.max(.007, floor * 1.7)) { heardAt = now; voiced++; } else floor = Math.min(.05, floor * .95 + v * .05);
-    if (voiced > 4 && now - heardAt > 2200) mic?.(true); else if (voiced <= 4 && now - t0 > 9000 || now - t0 > 30000) mic?.(true);
+    if (voiced > 4 && now - heardAt > 1500) mic?.(true); else if (voiced <= 4 && now - t0 > 9000 || now - t0 > 30000) mic?.(true);
   }, 50);
   mic = send => {
     mic = null; clearInterval(tick); const long = performance.now() - t0 > 400;
@@ -613,6 +724,9 @@ const fresh = async () => {
   } catch {}
 };
 fresh(); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); });
+
+$('text').addEventListener('focus', () => { if (canLive()) connect(); });
+$('set').addEventListener('close', () => link?.drop()); $('fresh').addEventListener('click', () => link?.drop());
 
 // Sign-in: only a salted hash is kept here, never the password.
 const SALT = '2ec013ff8e89b586a4ca388176b44d80', HASH = 'eb9ef727847416863f59281c23d269da9e61ca7a222118ad0da9b7c4865dcc2e';
