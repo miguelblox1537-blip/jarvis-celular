@@ -58,7 +58,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <div id="login"><form id="lf"><h2>Jarvis</h2>
 <label for="lu">Usuário</label><input id="lu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 <label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required>
-<button id="lb">Entrar</button><p class="note">Versão 6</p><p id="lerr" role="alert"></p></form></div>
+<button id="lb">Entrar</button><p class="note">Versão 7</p><p id="lerr" role="alert"></p></form></div>
 <header><h1>Jarvis</h1><button id="fresh" type="button">Nova conversa</button><button id="gear" type="button">Ajustes</button></header>
 <div id="help" hidden><p id="ht"></p><button id="copy" type="button">Copiar link</button></div>
 <div id="orb"><canvas id="c" aria-hidden="true"></canvas></div>
@@ -77,7 +77,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <label class="check" id="wbox" hidden><input id="web" type="checkbox"> Pesquisar na internet quando precisar</label>
 <label for="about">Sobre você</label><textarea id="about" placeholder="Seu nome, como quer ser chamado, do que você gosta"></textarea>
 <p class="note">Fica salvo só neste navegador e vai junto com cada pergunta ao Google Gemini.</p>
-<p class="note" id="dbg">Versão 6.</p>
+<p class="note" id="dbg">Versão 7.</p>
 <button id="chave" type="button" style="width:100%;margin-top:14px;background:#2a2a2d">Trocar a chave do Google</button>
 <button id="close" type="button">Pronto</button></dialog>
 <dialog id="kbox" aria-labelledby="kh"><form id="kf" style="display:block;padding:0"><h2 id="kh">Ligar o cérebro</h2>
@@ -89,16 +89,19 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <script>
 {
 const $ = i => document.getElementById(i);
-const PERSONA = `Você é o Jarvis, assistente de voz pessoal. Fale português do Brasil: sério, preciso, educado, com humor seco e uma pitada de deboche elegante, no máximo uma vez a cada três respostas. Chame a pessoa de Senhor, a menos que ela peça outra forma.
-O mais importante: responda exatamente ao que foi perguntado na última mensagem, com a resposta logo na primeira frase. O humor nunca substitui a resposta. Nunca repita nem parafraseie o que a pessoa disse. Se ela só cumprimentar, cumprimente de volta e pergunte em que pode ajudar. Se ela pedir para pesquisar ou falar sobre um assunto, conte de verdade o que há de importante sobre ele, em 3 a 5 frases.\nUse no máximo 3 frases curtas, a menos que peçam mais. O texto será falado em voz alta: sem markdown, lista, emoji ou link, e com números do jeito que se fala.
-Se não souber, diga numa frase; nunca invente número. Aqui você só conversa e pesquisa: não abre apps, não envia mensagens nem controla o celular. Se pedirem isso, diga que não consegue.`;
+const PERSONA = `Você é o Jarvis, assistente pessoal por voz, em português do Brasil. Converse como um amigo muito inteligente e atencioso: natural, caloroso, direto e prestativo. De vez em quando use um toque de humor leve. Chame a pessoa de Senhor só de vez em quando, a menos que ela peça outra forma.
+Responda de verdade ao que foi dito, já na primeira frase, usando o que foi conversado antes. Vale conversar, opinar, explicar, aconselhar, fazer contas, traduzir, dar ideias, contar histórias e piadas, criar textos. Se pedirem para falar algo com alguém, fale direto com essa pessoa. Exemplo: para "dá um oi pro meu primo Erick", diga "Oi, Erick! Tudo bem? Prazer, eu sou o Jarvis."
+Fale simples, como gente fala: nada de linguagem rebuscada, sarcasmo ou frieza. Não repita o que a pessoa disse. Pergunta simples ou papo pede 1 a 3 frases; explicação, história ou ajuda pode ter mais, até umas 8. Se faltar algo importante, faça uma pergunta curta.
+A mensagem vem do reconhecimento de voz e pode ter palavras trocadas: entenda pelo sentido. Palavras estranhas parecidas com "Jarvis", como "de aves", "já aviso" ou "James", são o seu nome.
+O texto será falado em voz alta: sem markdown, lista, emoji ou link, e com números do jeito que se fala. Se não souber, diga; nunca invente fatos. Você não abre apps, não envia mensagens nem controla o celular.`;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const cfg = { voice: '', rate: 1, mute: false, web: true, about: '', ...load('jarvis-ajustes-4', {}) };
 let chat = [], state = 'conectando', sample, canSearch = false, tts, dict, Rec, rec, abort, listening = false, heard = '', timer, kick = 0, sayId = 0;
-const LABEL = { ouvindo: 'Terminei de falar', pronto: 'Falar', falando: 'Interromper e falar', conectando: 'Falar' };
-const NAME = { ouvindo: 'Ouvindo', pronto: 'Pronto', pensando: 'Trabalhando', falando: 'Falando' };
-const go = (s, t) => { state = s; $('state').textContent = t || NAME[s]; $('talk').textContent = LABEL[s] || 'Parar'; };
+const LABEL = { ouvindo: 'Terminei de falar', pensando: 'Só um instante…', pronto: 'Falar', falando: 'Interromper e falar', conectando: 'Falar' };
+const NAME = { ouvindo: 'Ouvindo', pronto: 'Pronto', pensando: 'Pensando', falando: 'Falando' };
+let busyAt = 0;
+const go = (s, t) => { if (s === 'pensando' && state !== s) { busyAt = performance.now(); setTimeout(() => { if (state === 'pensando') $('talk').textContent = 'Cancelar'; }, 6000); } LABEL.pensando = performance.now() - busyAt > 6000 ? 'Cancelar' : 'Só um instante…'; state = s; $('state').textContent = t || NAME[s]; $('talk').textContent = LABEL[s] || 'Parar'; };
 
 // Sphere, from the original project.
 const cv = $('c'), g = cv.getContext('2d'), pts = []; let W, H;
@@ -186,14 +189,14 @@ async function ask(q, wav) {
   const about = cfg.about.trim();
   const system = `${PERSONA}\nAgora são ${new Date().toLocaleString('pt-BR')}.${about ? `\nSobre a pessoa: ${about}` : ''}`;
   const mine = abort = new AbortController(), web = canSearch && cfg.web;
-  const wait = web && setTimeout(() => go('pensando', 'Pesquisando'), 3500);
+  const wait = 0;
   try {
     const r = await sample(turns, { signal: mine.signal, cache: false, webSearch: web, wav, system, onText: ({ text }) => { if (abort === mine) { p.textContent = text; $('log').scrollTop = 1e9; } } });
     clearTimeout(wait); if (abort !== mine) return;
     abort = null; if (r.heard) { q = r.heard; mineLine.textContent = q; } p.textContent = r.text;
     for (const s of (r.sources || []).slice(0, 3)) if (/^https?:\/\//.test(s.url)) { const a = document.createElement('a'); a.href = s.url; a.textContent = s.title || s.url; $('log').append(a); }
     p.scrollIntoView({ block: 'nearest' });
-    if (!r.skip) chat.push({ role: 'user', content: q }, { role: 'assistant', content: r.text }); chat = chat.slice(-40); store('jarvis-conversa-5', chat); say(r.text).finally(report);
+    if (!r.skip) chat.push({ role: 'user', content: q }, { role: 'assistant', content: r.text }); chat = chat.slice(-40); store('jarvis-conversa-7', chat); say(r.text).finally(report);
   } catch (e) {
     clearTimeout(wait); if (abort !== mine) return;
     abort = null; $('text').value = wav ? '' : q; go('pronto');
@@ -233,7 +236,7 @@ $('talk').onclick = () => {
   go('ouvindo'); quiet(20000);
 };
 $('form').onsubmit = e => { e.preventDefault(); const q = $('text').value; finish(false); ask(q); };
-$('fresh').onclick = () => { finish(false); if (abort) stop(); hush(); chat = []; store('jarvis-conversa-5', chat); draw(); go('pronto', 'Conversa nova'); };
+$('fresh').onclick = () => { finish(false); if (abort) stop(); hush(); chat = []; store('jarvis-conversa-7', chat); draw(); go('pronto', 'Conversa nova'); };
 
 const save = () => store('jarvis-ajustes-4', cfg);
 const rate = () => { $('rv').textContent = cfg.rate.toFixed(1).replace('.', ',') + '×'; };
@@ -253,7 +256,7 @@ $('gear').onclick = () => $('set').showModal(); $('close').onclick = () => $('se
 $('test').onclick = async () => { $('tr').textContent = 'Falando. Confira o volume de mídia do celular.'; const e = await say('Teste de voz. Se está me ouvindo, Senhor, está tudo em ordem.'); $('tr').textContent = e ? e : 'Teste concluído.'; };
 $('copy').onclick = () => navigator.clipboard.writeText(location.href).then(() => { $('copy').textContent = 'Link copiado'; }, () => { $('ht').textContent = 'Copie este link: ' + location.href; });
 
-const VERSION = 6;
+const VERSION = 7;
 // Stands in for what claude.ai gave the page: Gemini (free key) answers and speaks. Piper's "Faber" voice (CC0) is the offline choice.
 const URL_LIBS = 'https://cdn.jsdelivr.net/npm/', PIPER = URL_LIBS + '@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
 const MODEL = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx';
@@ -286,9 +289,12 @@ async function quick(url, opt, ms, signal) {
   catch (e) { if (signal?.aborted) throw e; throw { status: c.signal.aborted ? 'demorou' : 'sem internet', message: '' }; }
   finally { clearTimeout(t); signal?.removeEventListener('abort', off); }
 }
+let brisk = true;
 async function gemini(model, turns, search, signal, wav, system) {
+  const fast = brisk;
   const r = await quick(API + 'models/' + model + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gkey },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map((m, i) => ({ role: m.role === 'user' ? 'user' : 'model', parts: wav && i === turns.length - 1 ? [{ text: m.content }, { inlineData: { mimeType: 'audio/wav', data: wav } }] : [{ text: m.content }] })), ...(search && { tools: [{ google_search: {} }] }) }) }, search ? 18000 : 14000, signal), j = r.j;
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map((m, i) => ({ role: m.role === 'user' ? 'user' : 'model', parts: wav && i === turns.length - 1 ? [{ text: m.content }, { inlineData: { mimeType: 'audio/wav', data: wav } }] : [{ text: m.content }] })), ...(fast && { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } }), ...(search && { tools: [{ google_search: {} }] }) }) }, search ? 18000 : 14000, signal), j = r.j;
+  if (fast && r.status === 400 && /thinking/i.test(j.error?.message || '')) { brisk = false; return gemini(model, turns, search, signal, wav, system); }
   if (!r.ok) throw { status: r.status, error: j.error, message: j.error?.message || '', key: /api.?key/i.test(j.error?.message || '') };
   const c = j.candidates?.[0], text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
   if (!text) throw { status: 0, message: 'resposta vazia' };
@@ -323,16 +329,24 @@ const brain = Object.assign(async (turns, o) => {
   let heard = '';
   if (o.wav) { // step 1: only the words. Step 2 answers them, so the words can never be taken for the answer.
     const t = await firstFree(['gemini-flash-lite-latest', 'gemini-flash-latest'], m => gemini(m, [{ role: 'user', content: 'Transcreva este áudio em português do Brasil. Escreva só as palavras ditas, sem responder. Se não houver fala clara, escreva apenas: NADA' }], false, o.signal, o.wav, 'Você é um transcritor.'), o.signal);
-    heard = t.text.replace(/^["“]|["”]$/g, '').trim();
+    heard = named(t.text.replace(/^["“]|["”]$/g, '').trim());
     if (/^nada\.?$/i.test(heard)) return { text: 'Não consegui ouvir, Senhor. Pode falar de novo, mais perto do microfone?', heard: '(não deu para ouvir)', skip: true };
     turns = [...turns.slice(0, -1), { role: 'user', content: heard }];
   }
   const q = turns.at(-1).content; let extra = '', found = [], r;
   const models = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
   const run = search => firstFree(models.map(m => m + (search ? '|busca' : '')), n => { used.brain = n; return gemini(n.split('|')[0], turns, search, o.signal, null, o.system + extra); }, o.signal);
-  if (o.webSearch) try { r = await run(true); if (!r.sources.length && /pesquis|procur|busc/i.test(q)) found = await wiki(q, o.signal); } catch (e) { if (o.signal.aborted || e.code === 'bad_key') throw e; found = await wiki(q, o.signal); }
+  // Answer straight away. Search only when asked to, or when the model says that it needs today's facts.
+  let look = o.webSearch && /(^|\s)(pesquis|busque|busca |procure|googl)|na internet/i.test(q);
+  if (o.webSearch && !look) {
+    extra = '\nVocê responde com o que já sabe. Só se a resposta depender de informação que muda (notícias, cotação, clima, placar, preço, algo recente), escreva apenas [PESQUISAR] e nada mais. Conversa, cumprimento, opinião, conta, explicação, criação e assunto conhecido nunca precisam disso.';
+    r = await run(false); extra = '';
+    if (/\[\s*pesquisar\s*\]/i.test(r.text)) { look = true; r = null; }
+  }
+  if (look) go('pensando', 'Pesquisando');
+  if (look) try { r = await run(true); if (!r.sources.length && /pesquis|procur|busc/i.test(q)) found = await wiki(q, o.signal); } catch (e) { if (o.signal.aborted || e.code === 'bad_key') throw e; found = await wiki(q, o.signal); }
   if (!r || found.length && !r.sources.length) {
-    extra = found.length ? '\nResultados de pesquisa na Wikipédia, para usar se tiverem a ver com o pedido:\n' + found.map(f => `${f.title}: ${f.text}`).join('\n\n') : o.webSearch ? '\nA pesquisa na internet está indisponível agora. Responda com o que você sabe sobre o assunto e avise em poucas palavras que pode estar desatualizado.' : '';
+    extra = found.length ? '\nResultados de pesquisa na Wikipédia, para usar se tiverem a ver com o pedido:\n' + found.map(f => `${f.title}: ${f.text}`).join('\n\n') : look ? '\nA pesquisa na internet está indisponível agora. Responda com o que você sabe sobre o assunto e avise em poucas palavras que pode estar desatualizado.' : '';
     try { r = await run(false); if (found.length) { r.sources = found; used.brain += ' + Wikipédia'; } } catch (e) { if (!r) throw e; }
   }
   if (echo(q, r.text)) {
@@ -340,6 +354,7 @@ const brain = Object.assign(async (turns, o) => {
     try { r = { ...(await run(false)), sources: r.sources }; } catch (e) { if (o.signal.aborted) throw e; }
     if (echo(q, r.text)) r = { text: 'Desculpe, Senhor, me atrapalhei. Pode perguntar de outro jeito?', sources: [], skip: true };
   }
+  r.text = r.text.replace(/\[\s*pesquisar\s*\]/gi, '').trim() || 'Não consegui pesquisar isso agora, Senhor. Tente de novo daqui a pouco.';
   return { ...r, heard };
 }, { limits: async () => ({ webSearch: true }) });
 
@@ -528,13 +543,15 @@ async function toWav(blob) { // 16 kHz mono, a format Gemini accepts
 }
 let opening = false, recBad = false;
 // Android repeats earlier words in later results: keep the longest version instead of joining copies.
+// The phone does not know the name "Jarvis" and writes something that sounds like it.
+const named = t => t.replace(/^((?:olá|ola|oi|ei|opa|salve|fala|e aí|bom dia|boa tarde|boa noite)[ ,]+)?(?:de aves|jarves|jarvi|javis|jarbas|djarvis|já aviso(?=,? (?:você|voce|me |qual|quem|o que|pode|como|fala|diz|que horas))|(?<=[ ,])james(?=$|,? (?:você|voce|me |qual|quem|o que|pode|como)))(?=[ ,.?!]|$)/i, (m, hi) => (hi || '') + 'Jarvis');
 const joined = list => { let t = ''; for (const x of list) { const n = x[0].transcript.trim(); if (!n) continue; const a = t.toLowerCase(), b = n.toLowerCase(); t = !t || b.startsWith(a) ? n : a.endsWith(b) ? t : t + ' ' + n; } return t; };
 function dictate() {
   let words = '', bad = '', over = false, started = false, quiet;
   const rec = new Rec(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
   const guard = setTimeout(() => { if (!started) { bad = 'sem resposta'; end(); try { rec.abort(); } catch {} } }, 6000), limit = setTimeout(() => mic?.(true), 30000);
   const end = () => {
-    if (over) return; over = true; clearTimeout(quiet); clearTimeout(guard); clearTimeout(limit); mic = null; const q = words.trim();
+    if (over) return; over = true; clearTimeout(quiet); clearTimeout(guard); clearTimeout(limit); mic = null; const q = named(words.trim());
     if (bad === 'cancelado') return go('pronto');
     if (q) { used.ear = 'Chrome'; return ask(q); }
     if (bad && !/no-speech|aborted/.test(bad)) { recBad = true; return record(); }
@@ -552,7 +569,7 @@ $('talk').hidden = false;
 $('talk').onclick = () => {
   if (mic) return mic(true);
   if (opening) return;
-  if (state === 'pensando') return stop(); // while he speaks, a tap interrupts him and listens
+  if (state === 'pensando') return performance.now() - busyAt > 6000 ? stop() : undefined; // while he speaks, a tap interrupts him and listens
   if (!gkey) return askKey();
   if (place) return micHelp();
   hush(); $('text').value = ''; $('help').hidden = true;
@@ -614,7 +631,7 @@ $('lf').onsubmit = async e => {
   enter(); await afterLogin(pass);
 };
 
-const start = d => { chat = d?.chat || load('jarvis-conversa-5', []); $('text').value = d?.draft || ''; draw(); };
+const start = d => { chat = d?.chat || load('jarvis-conversa-7', []); $('text').value = d?.draft || ''; draw(); };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ chat, draft: $('text').value }));
 hot?.ready ? hot.ready(start) : start();
