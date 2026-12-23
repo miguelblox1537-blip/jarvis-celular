@@ -77,7 +77,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <label class="check" id="wbox" hidden><input id="web" type="checkbox"> Pesquisar na internet quando precisar</label>
 <label for="about">Sobre você</label><textarea id="about" placeholder="Seu nome, como quer ser chamado, do que você gosta"></textarea>
 <p class="note">Fica salvo só neste navegador e vai junto com cada pergunta ao Google Gemini.</p>
-<p class="note" id="dbg"></p>
+<p class="note" id="dbg">Versão 4.</p>
 <button id="chave" type="button" style="width:100%;margin-top:14px;background:#2a2a2d">Trocar a chave do Google</button>
 <button id="close" type="button">Pronto</button></dialog>
 <dialog id="kbox" aria-labelledby="kh"><form id="kf" style="display:block;padding:0"><h2 id="kh">Ligar o cérebro</h2>
@@ -90,7 +90,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 {
 const $ = i => document.getElementById(i);
 const PERSONA = `Você é o Jarvis, assistente de voz pessoal. Fale português do Brasil: sério, preciso, educado, com humor seco e uma pitada de deboche elegante, no máximo uma vez a cada três respostas. Chame a pessoa de Senhor, a menos que ela peça outra forma.
-O mais importante: responda exatamente ao que foi perguntado na última mensagem, com a resposta logo na primeira frase. O humor nunca substitui a resposta. Se a pergunta parecer cortada ou estranha, diga o que entendeu e peça para repetir.\nUse no máximo 3 frases curtas, a menos que peçam mais. O texto será falado em voz alta: sem markdown, lista, emoji ou link, e com números do jeito que se fala.
+O mais importante: responda exatamente ao que foi perguntado na última mensagem, com a resposta logo na primeira frase. O humor nunca substitui a resposta. Nunca repita nem parafraseie o que a pessoa disse. Se ela só cumprimentar, cumprimente de volta e pergunte em que pode ajudar. Se ela pedir para pesquisar ou falar sobre um assunto, conte de verdade o que há de importante sobre ele, em 3 a 5 frases.\nUse no máximo 3 frases curtas, a menos que peçam mais. O texto será falado em voz alta: sem markdown, lista, emoji ou link, e com números do jeito que se fala.
 Se não souber, diga numa frase; nunca invente número. Aqui você só conversa e pesquisa: não abre apps, não envia mensagens nem controla o celular. Se pedirem isso, diga que não consegue.`;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -193,7 +193,7 @@ async function ask(q, wav) {
     abort = null; if (r.heard) { q = r.heard; mineLine.textContent = q; } p.textContent = r.text;
     for (const s of (r.sources || []).slice(0, 3)) if (/^https?:\/\//.test(s.url)) { const a = document.createElement('a'); a.href = s.url; a.textContent = s.title || s.url; $('log').append(a); }
     p.scrollIntoView({ block: 'nearest' });
-    chat.push({ role: 'user', content: q }, { role: 'assistant', content: r.text }); chat = chat.slice(-40); store('jarvis-conversa-2', chat); say(r.text).finally(report);
+    if (!r.skip) chat.push({ role: 'user', content: q }, { role: 'assistant', content: r.text }); chat = chat.slice(-40); store('jarvis-conversa-4', chat); say(r.text).finally(report);
   } catch (e) {
     clearTimeout(wait); if (abort !== mine) return;
     abort = null; $('text').value = wav ? '' : q; go('pronto');
@@ -233,7 +233,7 @@ $('talk').onclick = () => {
   go('ouvindo'); quiet(20000);
 };
 $('form').onsubmit = e => { e.preventDefault(); const q = $('text').value; finish(false); ask(q); };
-$('fresh').onclick = () => { finish(false); if (abort) stop(); hush(); chat = []; store('jarvis-conversa-2', chat); draw(); go('pronto', 'Conversa nova'); };
+$('fresh').onclick = () => { finish(false); if (abort) stop(); hush(); chat = []; store('jarvis-conversa-4', chat); draw(); go('pronto', 'Conversa nova'); };
 
 const save = () => store('jarvis-ajustes-4', cfg);
 const rate = () => { $('rv').textContent = cfg.rate.toFixed(1).replace('.', ',') + '×'; };
@@ -276,30 +276,63 @@ const vault = { get: () => load('jarvis-cofre', null), async unlock(pass) {
 } };
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
-const HEAR = 'A mensagem da pessoa está no áudio. Escreva na primeira linha só a transcrição do que ela disse. Da segunda linha em diante, escreva a sua resposta. Se não der para entender, escreva "(inaudível)" na primeira linha e peça para repetir.';
 const used = {};
-const report = () => { $('dbg').textContent = `Última resposta: ouvido por ${used.ear || '-'}, pensado por ${used.brain || '-'}, falado por ${used.voice || '-'}.`; };
+const report = () => { $('dbg').textContent = `Versão 4. Última resposta: ouvido por ${used.ear || '-'}, pensado por ${used.brain || '-'}, falado por ${used.voice || '-'}.`; };
 async function gemini(model, turns, search, signal, wav, system) {
   const r = await fetch(API + 'models/' + model + ':generateContent', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gkey },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map((m, i) => ({ role: m.role === 'user' ? 'user' : 'model', parts: wav && i === turns.length - 1 ? [{ text: m.content + '\n\n' + HEAR }, { inlineData: { mimeType: 'audio/wav', data: wav } }] : [{ text: m.content }] })), ...(search && { tools: [{ google_search: {} }] }) }) });
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map((m, i) => ({ role: m.role === 'user' ? 'user' : 'model', parts: wav && i === turns.length - 1 ? [{ text: m.content }, { inlineData: { mimeType: 'audio/wav', data: wav } }] : [{ text: m.content }] })), ...(search && { tools: [{ google_search: {} }] }) }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw { status: r.status, message: j.error?.message || '', key: /api.?key/i.test(j.error?.message || '') };
   const c = j.candidates?.[0], text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
   if (!text) throw { status: 0, message: 'resposta vazia' };
-  const cut = wav ? text.indexOf('\n') : -1;
-  return { text: cut > 0 ? text.slice(cut).trim() : text, heard: cut > 0 ? text.slice(0, cut).trim() : '', sources: (c.groundingMetadata?.groundingChunks || []).map(x => ({ url: x.web?.uri, title: x.web?.title })).filter(x => x.url) };
+  return { text, sources: (c.groundingMetadata?.groundingChunks || []).map(x => ({ url: x.web?.uri, title: x.web?.title })).filter(x => x.url) };
 }
 const spent = new Set();
-const brain = Object.assign(async (turns, o) => {
-  if (!gkey) throw { code: 'no_key' };
+const plain = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').replace(/\b(senhor|jarvis)\b/g, '').replace(/\s+/g, ' ').trim();
+// True when an "answer" only gives the person's own words back.
+const echo = (q, a) => { q = plain(q); a = plain(a); return a.split(' ').length > 1 && (q === a || q.includes(a)); };
+async function firstFree(names, run, signal) { // moves on when a model's free quota runs out, and skips it from then on
   let last;
-  // The free tier limits each model separately, and search too: move on when one runs out, and skip it from then on.
-  for (const m of ['gemini-flash-latest', 'gemini-flash-lite-latest']) for (const s of o.webSearch ? [true, false] : [false]) {
-    if (spent.has(m + s)) continue;
-    try { used.brain = m + (s ? ' com busca' : ''); return await gemini(m, turns, s, o.signal, o.wav, o.system); }
-    catch (e) { if (o.signal.aborted || e.status === undefined) throw e; if (e.key) throw { code: 'bad_key' }; if (e.status === 429) spent.add(m + s); last = e; }
+  for (const n of names) {
+    if (spent.has(n)) continue;
+    try { return await run(n); }
+    catch (e) { if (signal.aborted || e.status === undefined) throw e; if (e.key) throw { code: 'bad_key' }; if (e.status === 429) spent.add(n); last = e; }
   }
   throw !last || last.status === 429 ? { code: 'rate_limited' } : last;
+}
+// Backup search, free and without a key, for when Google's is not available.
+async function wiki(q, signal) {
+  const about = q.toLowerCase().replace(/[?!.,]/g, ' ').replace(/\b(bom dia|boa tarde|boa noite|jarvis|por favor|voc[eê]|pode|quero|que|pesquis\w*|procur\w*|busc\w*|me|fal[ae]r?|diga|cont[ae]r?|explic\w*|sobre|na internet|quem|qual|quais|foi|é|são|o|a|os|as|um|uma|para|pra|mim)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (about.length < 3) return [];
+  try {
+    const u = 'https://pt.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrsearch: about, gsrlimit: 3, prop: 'extracts|info', inprop: 'url', exintro: 1, explaintext: 1, exlimit: 3, exchars: 900 });
+    const j = await (await fetch(u, { signal })).json();
+    return Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).filter(p => p.extract).map(p => ({ title: p.title, url: p.fullurl, text: p.extract }));
+  } catch { return []; }
+}
+const brain = Object.assign(async (turns, o) => {
+  if (!gkey) throw { code: 'no_key' };
+  let heard = '';
+  if (o.wav) { // step 1: only the words. Step 2 answers them, so the words can never be taken for the answer.
+    const t = await firstFree(['gemini-flash-lite-latest', 'gemini-flash-latest'], m => gemini(m, [{ role: 'user', content: 'Transcreva este áudio em português do Brasil. Escreva só as palavras ditas, sem responder. Se não houver fala clara, escreva apenas: NADA' }], false, o.signal, o.wav, 'Você é um transcritor.'), o.signal);
+    heard = t.text.replace(/^["“]|["”]$/g, '').trim();
+    if (/^nada\.?$/i.test(heard)) return { text: 'Não consegui ouvir, Senhor. Pode falar de novo, mais perto do microfone?', heard: '(não deu para ouvir)', skip: true };
+    turns = [...turns.slice(0, -1), { role: 'user', content: heard }];
+  }
+  const q = turns.at(-1).content; let extra = '', found = [], r;
+  const models = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+  const run = search => firstFree(models.map(m => m + (search ? '|busca' : '')), n => { used.brain = n; return gemini(n.split('|')[0], turns, search, o.signal, null, o.system + extra); }, o.signal);
+  if (o.webSearch) try { r = await run(true); if (!r.sources.length && /pesquis|procur|busc/i.test(q)) found = await wiki(q, o.signal); } catch (e) { if (o.signal.aborted || e.code === 'bad_key') throw e; found = await wiki(q, o.signal); }
+  if (!r || found.length && !r.sources.length) {
+    extra = found.length ? '\nResultados de pesquisa na Wikipédia, para usar se tiverem a ver com o pedido:\n' + found.map(f => `${f.title}: ${f.text}`).join('\n\n') : o.webSearch ? '\nA pesquisa na internet está indisponível agora. Responda com o que você sabe sobre o assunto e avise em poucas palavras que pode estar desatualizado.' : '';
+    try { r = await run(false); if (found.length) { r.sources = found; used.brain += ' + Wikipédia'; } } catch (e) { if (!r) throw e; }
+  }
+  if (echo(q, r.text)) {
+    extra += '\nAtenção: não repita as palavras da pessoa. Responda ao que ela disse.';
+    try { r = { ...(await run(false)), sources: r.sources }; } catch (e) { if (o.signal.aborted) throw e; }
+    if (echo(q, r.text)) r = { text: 'Desculpe, Senhor, me atrapalhei. Pode perguntar de outro jeito?', sources: [], skip: true };
+  }
+  return { ...r, heard };
 }, { limits: async () => ({ webSearch: true }) });
 
 // Voice: a worker turns each sentence into sound, so the sphere never freezes.
@@ -504,7 +537,7 @@ $('lf').onsubmit = async e => {
   enter(); await afterLogin(pass);
 };
 
-const start = d => { chat = d?.chat || load('jarvis-conversa-2', []); $('text').value = d?.draft || ''; draw(); };
+const start = d => { chat = d?.chat || load('jarvis-conversa-4', []); $('text').value = d?.draft || ''; draw(); };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ chat, draft: $('text').value }));
 hot?.ready ? hot.ready(start) : start();
