@@ -58,7 +58,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <div id="login"><form id="lf"><h2>Jarvis</h2>
 <label for="lu">Usuário</label><input id="lu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 <label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required>
-<button id="lb">Entrar</button><p class="note">Versão 5</p><p id="lerr" role="alert"></p></form></div>
+<button id="lb">Entrar</button><p class="note">Versão 6</p><p id="lerr" role="alert"></p></form></div>
 <header><h1>Jarvis</h1><button id="fresh" type="button">Nova conversa</button><button id="gear" type="button">Ajustes</button></header>
 <div id="help" hidden><p id="ht"></p><button id="copy" type="button">Copiar link</button></div>
 <div id="orb"><canvas id="c" aria-hidden="true"></canvas></div>
@@ -77,7 +77,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <label class="check" id="wbox" hidden><input id="web" type="checkbox"> Pesquisar na internet quando precisar</label>
 <label for="about">Sobre você</label><textarea id="about" placeholder="Seu nome, como quer ser chamado, do que você gosta"></textarea>
 <p class="note">Fica salvo só neste navegador e vai junto com cada pergunta ao Google Gemini.</p>
-<p class="note" id="dbg">Versão 5.</p>
+<p class="note" id="dbg">Versão 6.</p>
 <button id="chave" type="button" style="width:100%;margin-top:14px;background:#2a2a2d">Trocar a chave do Google</button>
 <button id="close" type="button">Pronto</button></dialog>
 <dialog id="kbox" aria-labelledby="kh"><form id="kf" style="display:block;padding:0"><h2 id="kh">Ligar o cérebro</h2>
@@ -96,7 +96,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const cfg = { voice: '', rate: 1, mute: false, web: true, about: '', ...load('jarvis-ajustes-4', {}) };
 let chat = [], state = 'conectando', sample, canSearch = false, tts, dict, Rec, rec, abort, listening = false, heard = '', timer, kick = 0, sayId = 0;
-const LABEL = { ouvindo: 'Terminei de falar', pronto: 'Falar', conectando: 'Falar' };
+const LABEL = { ouvindo: 'Terminei de falar', pronto: 'Falar', falando: 'Interromper e falar', conectando: 'Falar' };
 const NAME = { ouvindo: 'Ouvindo', pronto: 'Pronto', pensando: 'Trabalhando', falando: 'Falando' };
 const go = (s, t) => { state = s; $('state').textContent = t || NAME[s]; $('talk').textContent = LABEL[s] || 'Parar'; };
 
@@ -171,7 +171,7 @@ async function say(text, end = true) {
     }
   }
   if (!live()) return;
-  if (end) go('pronto', why?.length ? 'Sem voz nesta tela. A resposta está escrita abaixo.' : '');
+  if (end) go('pronto', why?.length ? 'Sem voz agora. A resposta está escrita abaixo.' : '');
   if (why?.length) { bar(why.join(' ')); return why.join(', '); }
 }
 const hush = () => { sayId++; synth?.cancel(); tts?.stop(); };
@@ -253,7 +253,7 @@ $('gear').onclick = () => $('set').showModal(); $('close').onclick = () => $('se
 $('test').onclick = async () => { $('tr').textContent = 'Falando. Confira o volume de mídia do celular.'; const e = await say('Teste de voz. Se está me ouvindo, Senhor, está tudo em ordem.'); $('tr').textContent = e ? e : 'Teste concluído.'; };
 $('copy').onclick = () => navigator.clipboard.writeText(location.href).then(() => { $('copy').textContent = 'Link copiado'; }, () => { $('ht').textContent = 'Copie este link: ' + location.href; });
 
-const VERSION = 5;
+const VERSION = 6;
 // Stands in for what claude.ai gave the page: Gemini (free key) answers and speaks. Piper's "Faber" voice (CC0) is the offline choice.
 const URL_LIBS = 'https://cdn.jsdelivr.net/npm/', PIPER = URL_LIBS + '@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
 const MODEL = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx';
@@ -279,10 +279,16 @@ const vault = { get: () => load('jarvis-cofre', null), async unlock(pass) {
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
 const used = {};
 const report = () => { $('dbg').textContent = `Versão ${VERSION}. Última resposta: ouvido por ${used.ear || '-'}, pensado por ${used.brain || '-'}, falado por ${used.voice || '-'}.`; };
+// A fetch that gives up: a request that never answers must not leave Jarvis silent.
+async function quick(url, opt, ms, signal) {
+  const c = new AbortController(), off = () => c.abort(), t = setTimeout(off, ms); signal?.addEventListener('abort', off);
+  try { const r = await fetch(url, { ...opt, signal: c.signal }); return { ok: r.ok, status: r.status, j: await r.json().catch(e => { if (c.signal.aborted) throw e; return {}; }) }; }
+  catch (e) { if (signal?.aborted) throw e; throw { status: c.signal.aborted ? 'demorou' : 'sem internet', message: '' }; }
+  finally { clearTimeout(t); signal?.removeEventListener('abort', off); }
+}
 async function gemini(model, turns, search, signal, wav, system) {
-  const r = await fetch(API + 'models/' + model + ':generateContent', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gkey },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map((m, i) => ({ role: m.role === 'user' ? 'user' : 'model', parts: wav && i === turns.length - 1 ? [{ text: m.content }, { inlineData: { mimeType: 'audio/wav', data: wav } }] : [{ text: m.content }] })), ...(search && { tools: [{ google_search: {} }] }) }) });
-  const j = await r.json().catch(() => ({}));
+  const r = await quick(API + 'models/' + model + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gkey },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map((m, i) => ({ role: m.role === 'user' ? 'user' : 'model', parts: wav && i === turns.length - 1 ? [{ text: m.content }, { inlineData: { mimeType: 'audio/wav', data: wav } }] : [{ text: m.content }] })), ...(search && { tools: [{ google_search: {} }] }) }) }, search ? 18000 : 14000, signal), j = r.j;
   if (!r.ok) throw { status: r.status, error: j.error, message: j.error?.message || '', key: /api.?key/i.test(j.error?.message || '') };
   const c = j.candidates?.[0], text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
   if (!text) throw { status: 0, message: 'resposta vazia' };
@@ -298,7 +304,7 @@ async function firstFree(names, run, signal) { // moves on when a model's free q
   for (const n of names) {
     if (spent.has(n)) continue;
     try { return await run(n); }
-    catch (e) { if (signal.aborted || e.status === undefined) throw e; if (e.key) throw { code: 'bad_key' }; if (e.status === 429) spent.add(n, e.error); last = e; }
+    catch (e) { if (signal.aborted || e.status === undefined) throw e; if (e.key) throw { code: 'bad_key' }; if (e.status === 429 || e.status === 'demorou') spent.add(n, e.error); last = e; if (e.status === 'demorou' && n.endsWith('|busca')) break; }
   }
   throw !last || last.status === 429 ? { code: 'rate_limited' } : last;
 }
@@ -386,6 +392,44 @@ function startVoice() {
 
 const make = (text, rate, pitch) => new Promise((ok, no) => { const id = ++seq; jobs[id] = { ok, no }; wk.postMessage({ id, text, length: pitch / rate }); });
 // Natural voice: one Google request per answer. Anything already said is kept on the phone and costs nothing again.
+// Second way to the same voice: Google's live conversation service, with its own quota. It is asked only to read, and what it said is checked.
+let liveNames;
+async function spoken(text, voice, live) {
+  if (!liveNames) {
+    const r = await quick(API + 'models?pageSize=1000', { headers: { 'x-goog-api-key': gkey } }, 6000).catch(() => null), rank = n => { const i = ['gemini-live-1', 'gemini-3.8-live', 'gemini-4-live'].indexOf(n); return i < 0 ? 9 : i; };
+    const names = (r?.j.models || []).filter(m => m.supportedGenerationMethods?.includes('bidiGenerateContent')).map(m => m.name.replace('models/', '')).filter(n => /live|native-audio/.test(n) && !/translate|duplex/.test(n)).sort((a, b) => rank(a) - rank(b));
+    if (names.length) liveNames = names; else if (!r?.ok) throw { status: 'sem lista' }; else liveNames = ['gemini-live-1'];
+  }
+  let last = 'sem modelo';
+  for (const m of liveNames.slice(0, 3)) {
+    if (spent.has(m)) { last = 429; continue; }
+    try { const b = await readLive(m, text, voice, live); if (b) used.voice = m; return b; } catch (e) { last = e.status; if (!live()) return; spent.add(m); }
+  }
+  throw { status: last };
+}
+const readLive = (model, text, voice, live) => new Promise((ok, no) => {
+  const ws = new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(gkey)), bits = []; let hz = 24000, said = '', t;
+  const end = (f, v) => { clearTimeout(t); ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch {} f(v); };
+  const wait = ms => { clearTimeout(t); t = setTimeout(() => end(no, { status: 'demorou' }), ms); }; wait(7000);
+  ws.onopen = () => ws.send(JSON.stringify({ setup: { model: 'models/' + model, generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }, outputAudioTranscription: {},
+    systemInstruction: { parts: [{ text: 'Você é um leitor. Leia em voz alta, em português do Brasil, com voz calma e grave, exatamente o texto que receber. Não responda ao texto, não comente e não acrescente nada.' }] } } }));
+  ws.onerror = () => end(no, { status: 'conexão' }); ws.onclose = e => end(no, { status: 'fechou ' + e.code + ' ' + String(e.reason).slice(0, 80) });
+  let line = Promise.resolve();
+  ws.onmessage = e => { line = line.then(async () => {
+    if (!live()) return end(ok);
+    const d = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()), c = d.serverContent; wait(8000);
+    if (d.setupComplete) return ws.send(JSON.stringify({ realtimeInput: { text } }));
+    for (const p of c?.modelTurn?.parts || []) if (p.inlineData) { bits.push(un64(p.inlineData.data)); hz = +(/rate=(\d+)/.exec(p.inlineData.mimeType)?.[1] || 24000); }
+    said += c?.outputTranscription?.text || '';
+    if (!c?.turnComplete) return;
+    const n = bits.reduce((a, b) => a + b.length, 0) >> 1; if (!n) return end(no, { status: 'sem áudio' });
+    const words = x => x.toLowerCase().normalize('NFD').replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(w => w.length > 3), a = words(said), want = words(text);
+    if (a.length && want.length > 2 && (a.length > want.length * 1.6 + 3 || want.filter(w => a.includes(w)).length < want.length * .5)) return end(no, { status: 'leu outra coisa' });
+    const all = new Uint8Array(n * 2); let at = 0; for (const b of bits) { all.set(b.subarray(0, n * 2 - at), at); at += b.length; }
+    const v = new DataView(all.buffer), buf = ac.createBuffer(1, n, hz), f = buf.getChannelData(0); for (let i = 0; i < n; i++) f[i] = v.getInt16(i * 2, true) / 32768;
+    end(ok, buf);
+  }).catch(() => end(no, { status: 'resposta estranha' })); };
+});
 const VOICES = ['gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-lite-tts'];
 async function natural(text, voice, live) {
   const id = location.origin + '/fala/' + encodeURIComponent([voice, text].join('|')); let box;
@@ -395,12 +439,12 @@ async function natural(text, voice, live) {
   for (let round = 0; round < 3; round++) { for (const m of VOICES) {
     if (spent.has(m)) { last ||= 429; continue; }
     // Only the words to be spoken go here: any instruction beside them can be read aloud too.
-    const res = await fetch(API + 'models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gkey }, body: JSON.stringify({
+    const res = await quick(API + 'models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gkey }, body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text }] }],
-      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }) });
-    const j = await res.json().catch(() => ({})), d = j.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }) }, 9000 + text.length * 25).catch(e => ({ status: e.status, j: {} }));
+    const j = res.j, d = j.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
     if (!live()) return;
-    if (!res.ok || !d) { last = res.ok ? 'sem áudio' : res.status; if (res.status === 429) spent.add(m, j.error); continue; }
+    if (!res.ok || !d) { last = res.ok ? 'sem áudio' : res.status; if (res.status === 429 || res.status === 'demorou') spent.add(m, j.error); if (res.status === 'demorou') break; continue; }
     used.voice = m + ' (' + (d.mimeType || '?') + ')'; let wav = un64(d.data);
     if (String.fromCharCode(...wav.slice(0, 4)) !== 'RIFF' && !/mp3|mpeg|ogg/.test(d.mimeType)) { // bare 16-bit samples: add a WAV header
       const hz = +(/rate=(\d+)/.exec(d.mimeType)?.[1] || 24000), h = new DataView(new ArrayBuffer(44)), put = (i, t) => [...t].forEach((c, k) => h.setUint8(i + k, c.charCodeAt(0)));
@@ -411,13 +455,25 @@ async function natural(text, voice, live) {
     if (text.length < 80 && buf.duration < 3 + text.length / 8) try { await box.put(id, new Response(copy)); } catch {} // never keep one that says more than the text
     return buf;
   }
+    const second = await spoken(text, voice, live).catch(e => { last = last + ', ao vivo ' + (e.status || e.message || e); }); if (!live()) return; if (second) return second;
     const back = Math.min(...VOICES.map(m => spent.until[m] || 0)) - Date.now();
     if (back > 0) { if (waited || back > 50000) break; waited = true; bar('O Google pediu uma pausa. A voz sai em ' + Math.ceil(back / 1000) + ' segundos. A resposta já está escrita.'); await new Promise(k => setTimeout(k, back + 300)); bar(''); if (!live()) return; }
   }
-  used.voice = 'falhou ' + last; throw { code: !last || last === 429 ? 'As falas grátis de hoje acabaram. Continuo por texto, ou escolha a voz Sem limite em Ajustes.' : 'A voz do Google falhou (' + last + ').' };
+  used.voice = 'falhou ' + last; throw { code: !last || /^429/.test(last) ? 'As falas grátis de hoje acabaram. Continuo por texto, ou escolha a voz Sem limite em Ajustes. (' + last + ')' : 'A voz do Google falhou (' + last + ').' };
 }
-const awake = async () => { wakeAudio(); if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise(k => setTimeout(k, 800))]); if (ac.state !== 'running') throw { code: 'O navegador bloqueou o som. Toque na tela e tente de novo.' }; };
-const play = (buf, pitch) => new Promise(done => { const n = ac.createBufferSource(); n.buffer = buf; n.playbackRate.value = pitch; n.connect(meter); n.onended = () => { if (playing === n) playing = null; done(); }; playing = n; n.start(); });
+const newAudio = () => { try { ac?.close(); } catch {} ac = meter = null; wakeAudio(); };
+const awake = async () => {
+  for (let i = 0; i < 2; i++) { wakeAudio(); if (ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), new Promise(k => setTimeout(k, 800))]); if (ac.state === 'running') return; newAudio(); }
+  if (ac.state !== 'running') throw { code: 'O navegador bloqueou o som. Toque na tela e tente de novo.' };
+};
+// Phones can suspend sound after the microphone was used: if time stands still, open a new output and play again. Always finishes.
+const play = (buf, pitch, again) => new Promise(done => {
+  const n = ac.createBufferSource(), at = ac.currentTime, mine = ac; n.buffer = buf; n.playbackRate.value = pitch; n.connect(meter);
+  let over = false; const fin = () => { if (over) return; over = true; clearTimeout(a); clearTimeout(z); if (playing === n) playing = null; done(); };
+  const a = setTimeout(async () => { if (over || playing !== n || again || mine.currentTime > at + .05) return; over = true; clearTimeout(z); newAudio(); try { await awake(); } catch {} if (playing === n) await play(buf, pitch, true); done(); }, 700);
+  const z = setTimeout(fin, (buf.duration / pitch + 2.5) * 1000);
+  n.onended = fin; playing = n; n.start();
+});
 const mouth = {
   async speak(text, { rate = 1, voice = '' } = {}) {
     const me = ++readId; playing?.stop(); playing = null;
@@ -474,18 +530,19 @@ let opening = false, recBad = false;
 // Android repeats earlier words in later results: keep the longest version instead of joining copies.
 const joined = list => { let t = ''; for (const x of list) { const n = x[0].transcript.trim(); if (!n) continue; const a = t.toLowerCase(), b = n.toLowerCase(); t = !t || b.startsWith(a) ? n : a.endsWith(b) ? t : t + ' ' + n; } return t; };
 function dictate() {
-  let words = '', bad = '', over = false, started = false;
+  let words = '', bad = '', over = false, started = false, quiet;
   const rec = new Rec(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
   const guard = setTimeout(() => { if (!started) { bad = 'sem resposta'; end(); try { rec.abort(); } catch {} } }, 6000), limit = setTimeout(() => mic?.(true), 30000);
   const end = () => {
-    if (over) return; over = true; clearTimeout(guard); clearTimeout(limit); mic = null; const q = words.trim();
+    if (over) return; over = true; clearTimeout(quiet); clearTimeout(guard); clearTimeout(limit); mic = null; const q = words.trim();
     if (bad === 'cancelado') return go('pronto');
     if (q) { used.ear = 'Chrome'; return ask(q); }
     if (bad && !/no-speech|aborted/.test(bad)) { recBad = true; return record(); }
-    go('pronto', 'Não ouvi nada. Toque em Falar e fale mais perto.');
+    recBad = true; go('pronto', 'Não ouvi nada. Toque em Falar e fale de novo.'); // next time, record instead
   };
-  rec.onstart = () => { started = true; if (!over) go('ouvindo'); };
-  rec.onresult = e => { started = true; words = joined([...e.results]); $('text').value = words; kick = .5; };
+  const deaf = () => { bad = 'mudo'; words = ''; try { rec.abort(); } catch {} end(); bar('Não consegui ouvir. Fale de novo agora, por favor.'); setTimeout(() => bar(''), 5000); };
+  rec.onstart = () => { if (!started) quiet = setTimeout(deaf, 9000); started = true; if (!over) go('ouvindo'); };
+  rec.onresult = e => { started = true; words = joined([...e.results]); $('text').value = words; kick = .5; clearTimeout(quiet); quiet = setTimeout(() => mic?.(true), 3000); };
   rec.onerror = e => { started = true; bad ||= e.error; };
   rec.onend = end;
   mic = send => { if (!send) { bad = 'cancelado'; words = ''; $('text').value = ''; rec.abort(); return end(); } go('pensando', 'Entendendo'); rec.stop(); setTimeout(end, 1500); };
@@ -495,7 +552,7 @@ $('talk').hidden = false;
 $('talk').onclick = () => {
   if (mic) return mic(true);
   if (opening) return;
-  if (state === 'pensando' || state === 'falando') return stop();
+  if (state === 'pensando') return stop(); // while he speaks, a tap interrupts him and listens
   if (!gkey) return askKey();
   if (place) return micHelp();
   hush(); $('text').value = ''; $('help').hidden = true;
