@@ -58,7 +58,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <div id="login"><form id="lf"><h2>Jarvis</h2>
 <label for="lu">Usuário</label><input id="lu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 <label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required>
-<button id="lb">Entrar</button><p class="note">Versão 8</p><p id="lerr" role="alert"></p></form></div>
+<button id="lb">Entrar</button><p class="note">Versão 9</p><p id="lerr" role="alert"></p></form></div>
 <header><h1>Jarvis</h1><button id="fresh" type="button">Nova conversa</button><button id="gear" type="button">Ajustes</button></header>
 <div id="help" hidden><p id="ht"></p><button id="copy" type="button">Copiar link</button></div>
 <div id="orb"><canvas id="c" aria-hidden="true"></canvas></div>
@@ -77,7 +77,7 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <label class="check" id="wbox" hidden><input id="web" type="checkbox"> Pesquisar na internet quando precisar</label>
 <label for="about">Sobre você</label><textarea id="about" placeholder="Seu nome, como quer ser chamado, do que você gosta"></textarea>
 <p class="note">Fica salvo só neste navegador e vai junto com cada pergunta ao Google Gemini.</p>
-<p class="note" id="dbg">Versão 8.</p>
+<p class="note" id="dbg">Versão 9.</p>
 <button id="chave" type="button" style="width:100%;margin-top:14px;background:#2a2a2d">Trocar a chave do Google</button>
 <button id="close" type="button">Pronto</button></dialog>
 <dialog id="kbox" aria-labelledby="kh"><form id="kf" style="display:block;padding:0"><h2 id="kh">Ligar o cérebro</h2>
@@ -260,7 +260,7 @@ $('gear').onclick = () => $('set').showModal(); $('close').onclick = () => $('se
 $('test').onclick = async () => { $('tr').textContent = 'Falando. Confira o volume de mídia do celular.'; const e = await say('Teste de voz. Se está me ouvindo, Senhor, está tudo em ordem.'); $('tr').textContent = e ? e : 'Teste concluído.'; };
 $('copy').onclick = () => navigator.clipboard.writeText(location.href).then(() => { $('copy').textContent = 'Link copiado'; }, () => { $('ht').textContent = 'Copie este link: ' + location.href; });
 
-const VERSION = 8;
+const VERSION = 9;
 // Stands in for what claude.ai gave the page: Gemini (free key) answers and speaks. Piper's "Faber" voice (CC0) is the offline choice.
 const URL_LIBS = 'https://cdn.jsdelivr.net/npm/', PIPER = URL_LIBS + '@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
 const MODEL = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx';
@@ -285,7 +285,7 @@ const vault = { get: () => load('jarvis-cofre', null), async unlock(pass) {
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
 const used = {};
-const report = () => { $('dbg').textContent = `Versão ${VERSION}. Última resposta: ouvido por ${used.ear || '-'}, pensado por ${used.brain || '-'}, falado por ${used.voice || '-'}.${used.wait ? ` Começou a falar em ${(used.wait / 1000).toFixed(1).replace('.', ',')} s.` : ''}${used.live ? ' Conversa ao vivo: ' + used.live + '.' : ''}`; };
+const report = () => { $('dbg').textContent = `Versão ${VERSION}. Última resposta: ouvido por ${used.ear || '-'}, pensado por ${used.brain || '-'}, falado por ${used.voice || '-'}.${used.wait ? ` Começou a falar em ${(used.wait / 1000).toFixed(1).replace('.', ',')} s.` : ''}${used.find ? ' Pesquisa: ' + used.find + '.' : ''}${used.live ? ' Conversa ao vivo: ' + used.live + '.' : ''}`; };
 // A fetch that gives up: a request that never answers must not leave Jarvis silent.
 async function quick(url, opt, ms, signal) {
   const c = new AbortController(), off = () => c.abort(), t = setTimeout(off, ms); signal?.addEventListener('abort', off);
@@ -293,12 +293,12 @@ async function quick(url, opt, ms, signal) {
   catch (e) { if (signal?.aborted) throw e; throw { status: c.signal.aborted ? 'demorou' : 'sem internet', message: '' }; }
   finally { clearTimeout(t); signal?.removeEventListener('abort', off); }
 }
-let brisk = true;
+const dull = new Set(['gemini-2.5-flash', 'gemini-2.5-flash-lite']); // models that do not take the quick-thinking option
 async function gemini(model, turns, search, signal, wav, system) {
-  const fast = brisk;
+  const fast = !dull.has(model);
   const r = await quick(API + 'models/' + model + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gkey },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map((m, i) => ({ role: m.role === 'user' ? 'user' : 'model', parts: wav && i === turns.length - 1 ? [{ text: m.content }, { inlineData: { mimeType: 'audio/wav', data: wav } }] : [{ text: m.content }] })), ...(fast && { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } }), ...(search && { tools: [{ google_search: {} }] }) }) }, search ? 18000 : 14000, signal), j = r.j;
-  if (fast && r.status === 400 && /thinking/i.test(j.error?.message || '')) { brisk = false; return gemini(model, turns, search, signal, wav, system); }
+  if (fast && r.status === 400 && /thinking/i.test(j.error?.message || '')) { dull.add(model); return gemini(model, turns, search, signal, wav, system); }
   if (!r.ok) throw { status: r.status, error: j.error, message: j.error?.message || '', key: /api.?key/i.test(j.error?.message || '') };
   const c = j.candidates?.[0], text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
   if (!text) throw { status: 0, message: 'resposta vazia' };
@@ -341,26 +341,21 @@ const brain = Object.assign(async (turns, o) => {
   if (canLive()) try { return { ...(await answerLive(q, o)), heard }; } catch (e) { if (o.signal.aborted) throw e; used.live = 'falhou, ' + (e.status || e.code || e.message || e); }
   link?.drop(); // this turn goes the slower way: a new line will be told about it
   const models = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
-  const run = search => firstFree(models.map(m => m + (search ? '|busca' : '')), n => { used.brain = n; return gemini(n.split('|')[0], turns, search, o.signal, null, o.system + extra); }, o.signal);
-  // Answer straight away. Search only when asked to, or when the model says that it needs today's facts.
-  let look = o.webSearch && asksSearch(q);
-  if (o.webSearch && !look) {
-    extra = '\nVocê responde com o que já sabe. Só se a resposta depender de informação que muda (notícias, cotação, clima, placar, preço, algo recente), escreva apenas [PESQUISAR] e nada mais. Conversa, cumprimento, opinião, conta, explicação, criação e assunto conhecido nunca precisam disso.';
-    r = await run(false); extra = '';
-    if (/\[\s*pesquisar\s*\]/i.test(r.text)) { look = true; r = null; }
-  }
-  if (look) go('pensando', 'Pesquisando');
-  if (look) try { r = await run(true); if (!r.sources.length && /pesquis|procur|busc/i.test(q)) found = await wiki(q, o.signal); } catch (e) { if (o.signal.aborted || e.code === 'bad_key') throw e; found = await wiki(q, o.signal); }
-  if (!r || found.length && !r.sources.length) {
-    extra = found.length ? '\nResultados de pesquisa na Wikipédia, para usar se tiverem a ver com o pedido:\n' + found.map(f => `${f.title}: ${f.text}`).join('\n\n') : look ? '\nA pesquisa na internet está indisponível agora. Responda com o que você sabe sobre o assunto e avise em poucas palavras que pode estar desatualizado.' : '';
-    try { r = await run(false); if (found.length) { r.sources = found; used.brain += ' + Wikipédia'; } } catch (e) { if (!r) throw e; }
+  const run = () => firstFree(models, n => { used.brain = n; return gemini(n, turns, false, o.signal, null, o.system + extra); }, o.signal);
+  // Answer straight away. When the answer needs fresh facts, the model says which, we fetch them, and it answers with them.
+  if (o.webSearch) extra = '\n' + WHEN + ' Nesse caso escreva apenas uma destas linhas e nada mais: [PESQUISAR clima: cidade] ou [PESQUISAR cotacao: moeda] ou [PESQUISAR noticias: assunto] ou [PESQUISAR geral: pergunta completa]. Conversa, opinião, conta, explicação, criação e assunto conhecido nunca precisam disso.';
+  used.find = ''; r = await run(); extra = '';
+  const ask = o.webSearch && (MARK.exec(r.text) || asksSearch(q) && [0, 'geral', q]);
+  if (ask) {
+    go('pensando', 'Pesquisando'); const f = await lookup(ask[1], ask[2] || q, o.signal); found = f.sources;
+    extra = '\nResultado da pesquisa feita agora, para responder com suas palavras, sem inventar nada além disto:\n' + f.text.slice(0, 4000); r = { ...(await run()), sources: found };
   }
   if (echo(q, r.text)) {
     extra += '\nAtenção: não repita as palavras da pessoa. Responda ao que ela disse.';
-    try { r = { ...(await run(false)), sources: r.sources }; } catch (e) { if (o.signal.aborted) throw e; }
+    try { r = { ...(await run()), sources: r.sources }; } catch (e) { if (o.signal.aborted) throw e; }
     if (echo(q, r.text)) r = { text: 'Desculpe, Senhor, me atrapalhei. Pode perguntar de outro jeito?', sources: [], skip: true };
   }
-  r.text = r.text.replace(/\[\s*pesquisar\s*\]/gi, '').trim() || 'Não consegui pesquisar isso agora, Senhor. Tente de novo daqui a pouco.';
+  r.text = r.text.replace(new RegExp(MARK, 'gi'), '').trim() || 'Não consegui pesquisar isso agora, Senhor. Tente de novo daqui a pouco.';
   return { ...r, heard };
 }, { limits: async () => ({ webSearch: true }) });
 
@@ -549,8 +544,8 @@ const dial = (L, model, tools) => new Promise((ok, no) => {
   const t = setTimeout(() => bad('demorou'), 6000);
   const past = chat.slice(-14).map(m => (m.role === 'user' ? 'Pessoa: ' : 'Jarvis: ') + m.content.slice(0, 500)).join('\n');
   ws.onopen = () => ws.send(JSON.stringify({ setup: { model: 'models/' + model, generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice || 'Charon' } } } }, outputAudioTranscription: {},
-    systemInstruction: { parts: [{ text: systemNow() + '\nFale com voz calma e grave. Responda na hora, sem introdução.' + (tools ? ' Use a ferramenta pesquisar só se pedirem uma pesquisa ou se a resposta depender de informação que muda, como notícia, cotação, clima, placar ou preço.' : '') + (past ? '\n\nA conversa até agora, para você lembrar:\n' + past : '') }] },
-    ...(tools && { tools: [{ functionDeclarations: [{ name: 'pesquisar', description: 'Pesquisa informação atual na internet.', parameters: { type: 'OBJECT', properties: { assunto: { type: 'STRING', description: 'O que pesquisar, em português' } }, required: ['assunto'] } }] }] }) } }));
+    systemInstruction: { parts: [{ text: systemNow() + '\nFale com voz calma e grave. Responda na hora, sem introdução.' + (tools ? ' ' + WHEN + ' Para pesquisar, use sempre a ferramenta pesquisar e espere o resultado; nunca diga que não consegue pesquisar.' : '') + (past ? '\n\nA conversa até agora, para você lembrar:\n' + past : '') }] },
+    ...(tools && { tools: [{ functionDeclarations: [{ name: 'pesquisar', description: 'Pesquisa informação atual na internet.', parameters: { type: 'OBJECT', properties: { tipo: { type: 'STRING', enum: ['clima', 'cotacao', 'noticias', 'geral'], description: 'Tipo de informação' }, assunto: { type: 'STRING', description: 'clima: só a cidade, com estado ou país depois de vírgula se a pessoa disser. cotacao: a moeda. noticias: o assunto em uma a três palavras, ou vazio para as principais do dia. geral: a pergunta completa.' } }, required: ['tipo', 'assunto'] } }] }] }) } }));
   ws.onerror = () => bad('conexão'); ws.onclose = e => bad('fechou ' + e.code + ' ' + String(e.reason).slice(0, 80));
   let line = Promise.resolve();
   ws.onmessage = e => { line = line.then(async () => {
@@ -560,18 +555,54 @@ const dial = (L, model, tools) => new Promise((ok, no) => {
     L.turn?.on(d).catch(() => {});
   }).catch(() => {}); };
 });
-// Facts from the internet, as text.
-async function lookup(q, signal) {
-  let r; try { r = await firstFree(['gemini-flash-lite-latest|busca', 'gemini-flash-latest|busca'], n => gemini(n.split('|')[0], [{ role: 'user', content: q }], true, signal, null, 'Pesquise na internet e responda em português do Brasil, só com os fatos, em até 6 frases. Hoje é ' + new Date().toLocaleString('pt-BR') + '.'), signal); if (r.sources.length) return r; } catch (e) { if (signal.aborted) throw e; }
-  const w = await wiki(q, signal); return { text: w.map(f => f.title + ': ' + f.text).join('\n\n') || r?.text || 'A pesquisa não está disponível agora. Responda com o que você sabe e avise que pode estar desatualizado.', sources: w };
+const WHEN = 'Só pesquise se pedirem uma pesquisa ou se a resposta depender de informação que muda: clima, cotação, notícia, placar, preço, algo recente. Para clima, se não souber a cidade, pergunte qual é.';
+const MARK = /\[\s*pesquisar\s*(clima|cota[cç][aã]o|not[ií]cias?|geral)?\s*:?\s*([^\]]*)\]/i;
+const asksSearch = q => /(^|\s)(pesquis|busque|busca |procure|googl)|na internet/i.test(q), asksNow = q => /not[ií]cia|cota[cç][aã]o|d[oó]lar|\beuro\b|bitcoin|previs[aã]o|\bclima\b|temperatura|chover|chuva|\btempo (em|no|na|hoje|amanh)|placar|quem ganhou|pre[cç]o|quanto custa|mais recente|[uú]ltim[ao]s? /i.test(q);
+const grab = async (url, signal, ms = 6000) => { const r = await quick(url, {}, ms, signal); if (!r.ok) throw { status: r.status }; return r.j; };
+const flat = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const SKY = { 0: 'céu limpo', 1: 'quase sem nuvens', 2: 'parcialmente nublado', 3: 'nublado', 45: 'neblina', 48: 'neblina com geada', 51: 'garoa fraca', 53: 'garoa', 55: 'garoa forte', 56: 'garoa congelante', 57: 'garoa congelante', 61: 'chuva fraca', 63: 'chuva', 65: 'chuva forte', 66: 'chuva congelante', 67: 'chuva congelante', 71: 'neve fraca', 73: 'neve', 75: 'neve forte', 77: 'neve em grãos', 80: 'pancadas de chuva fracas', 81: 'pancadas de chuva', 82: 'pancadas de chuva fortes', 85: 'pancadas de neve', 86: 'pancadas de neve fortes', 95: 'tempestade com raios', 96: 'tempestade com granizo', 99: 'tempestade forte com granizo' };
+async function weather(where, signal) { // Open-Meteo: free, no key
+  const [city, ...rest] = where.replace(/\b(clima|tempo|temperatura|previs[aã]o|hoje|amanh[aã]|agora)\b/gi, '').replace(/^\s*(d[eoa]|em|n[oa]|para)\s+/i, '').split(/,|\s-\s|\(/).map(x => x.trim()).filter(Boolean); if (!city) return;
+  const g = await grab('https://geocoding-api.open-meteo.com/v1/search?' + new URLSearchParams({ name: city, count: 10, language: 'pt', format: 'json' }), signal);
+  const all = g.results || [], p = rest.length && all.find(x => rest.some(k => [x.admin1, x.country, x.country_code].some(v => flat(v) === flat(k)))) || all[0]; if (!p) return;
+  const w = await grab('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: p.latitude, longitude: p.longitude, current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max', timezone: 'auto', forecast_days: 4 }), signal);
+  const c = w.current, d = w.daily, n = Math.round;
+  return { by: 'Open-Meteo', text: `Clima em ${[p.name, p.admin1, p.country].filter(Boolean).join(', ')}. Agora: ${n(c.temperature_2m)} graus, sensação de ${n(c.apparent_temperature)}, ${SKY[c.weather_code] || ''}, umidade ${c.relative_humidity_2m}%, vento ${n(c.wind_speed_10m)} km/h.\n` + d.time.map((t, i) => `${['Hoje', 'Amanhã'][i] || t.split('-').reverse().slice(0, 2).join('/')}: ${SKY[d.weather_code[i]] || ''}, mínima ${n(d.temperature_2m_min[i])}, máxima ${n(d.temperature_2m_max[i])}, chance de chuva ${d.precipitation_probability_max[i] ?? '?'}%.`).join('\n'), sources: [{ title: 'Open-Meteo', url: 'https://open-meteo.com/' }] };
 }
-const asksSearch = q => /(^|\s)(pesquis|busque|busca |procure|googl)|na internet/i.test(q), asksNow = q => /not[ií]cia|cota[cç][aã]o|d[oó]lar|\beuro\b|bitcoin|previs[aã]o|\bclima\b|vai chover|placar|quem ganhou|pre[cç]o|quanto custa|[uú]ltim[ao]s? /i.test(q);
+async function money(what, signal) { // AwesomeAPI, then ExchangeRate-API: free, no key
+  const t = flat(what), known = { USD: /dolar|usd/, EUR: /euro|eur\b/, BTC: /bitcoin|btc/, GBP: /libra|gbp/, ARS: /peso|ars/, JPY: /iene|jpy/, ETH: /ethereum|eth\b/ }; let want = Object.keys(known).filter(k => known[k].test(t)); if (!want.length) { if (t && !/moeda|cambio|cotac/.test(t)) return; want = ['USD', 'EUR', 'BTC']; }
+  const real = v => (+v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: v < 1 ? 4 : 2 });
+  try { const j = await grab('https://economia.awesomeapi.com.br/json/last/' + want.map(k => k + '-BRL').join(','), signal, 5000), rows = Object.values(j).filter(x => x.bid); if (rows.length) return { by: 'AwesomeAPI', text: rows.map(x => `${x.name}: ${real(x.bid)}, variação de ${x.pctChange}% no dia (atualizado em ${x.create_date}).`).join('\n'), sources: [{ title: 'AwesomeAPI', url: 'https://docs.awesomeapi.com.br/api-de-moedas' }] }; } catch (e) { if (signal.aborted) throw e; }
+  const j = await grab('https://open.er-api.com/v6/latest/BRL', signal, 5000), rows = want.filter(k => j.rates?.[k]);
+  if (rows.length) return { by: 'ExchangeRate-API', text: rows.map(k => `1 ${k} = ${real(1 / j.rates[k])} (atualizado em ${j.time_last_update_utc}).`).join('\n'), sources: [{ title: 'ExchangeRate-API', url: 'https://www.exchangerate-api.com' }] };
+}
+async function news(about, signal) { // Google News headlines through rss2json, then GDELT: free, no key
+  const topic = about.replace(/\b([uú]ltimas|not[ií]cias?|recentes|mais|sobre|hoje|agora|do dia|do momento)\b/gi, ' ').replace(/^\s*(d[eoa]s?|n[oa]s?)\s+/i, '').replace(/\s+/g, ' ').trim(), day = x => new Date(x).toLocaleDateString('pt-BR');
+  const pack = (by, rows) => rows.length && { by, text: `Manchetes mais recentes${topic ? ' sobre ' + topic : ''}:\n` + rows.map(x => `- ${x.title} (${x.day})`).join('\n') + '\nVocê só tem as manchetes: conte as principais e não invente detalhes.', sources: rows.slice(0, 3) };
+  try {
+    const feed = 'https://news.google.com/rss' + (topic ? '/search?q=' + encodeURIComponent(topic + ' when:7d') + '&' : '?') + 'hl=pt-BR&gl=BR&ceid=BR:pt-419';
+    const j = await grab('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(feed), signal), x = pack('Google Notícias', (j.items || []).map(i => ({ title: i.title, url: i.link, at: Date.parse((i.pubDate || '').replace(' ', 'T') + 'Z') || 0 })).sort((a, b) => topic ? b.at - a.at : 0).slice(0, 8).map(i => ({ ...i, day: i.at ? day(i.at) : 'recente' }))); if (x) return x;
+  } catch (e) { if (signal.aborted) throw e; }
+  const j = await grab('https://api.gdeltproject.org/api/v2/doc/doc?' + new URLSearchParams({ query: (topic || 'Brasil') + ' sourcelang:portuguese', mode: 'artlist', format: 'json', maxrecords: 8, sort: 'datedesc', timespan: '7d' }), signal);
+  return pack('GDELT', (j.articles || []).map(a => ({ title: a.title, url: a.url, day: a.seendate ? a.seendate.replace(/^(\d{4})(\d\d)(\d\d).*/, '$3/$2/$1') : 'recente' })));
+}
+// Google's own search is free only with the 2.5 models; the newer ones are tried last.
+const google = async (q, signal) => { const r = await firstFree(['gemini-2.5-flash|busca', 'gemini-2.5-flash-lite|busca', 'gemini-flash-lite-latest|busca'], async n => { const x = await gemini(n.split('|')[0], [{ role: 'user', content: q }], true, signal, null, 'Pesquise na internet e responda em português do Brasil, só com os fatos, em até 6 frases. Hoje é ' + new Date().toLocaleString('pt-BR') + '.'); x.by = 'Google, ' + n.split('|')[0]; return x; }, signal); return r; };
+// Facts from the internet, as text. Each source is tried in turn.
+async function lookup(kind, q, signal) {
+  kind = flat(kind); const failed = [], encyclopedia = async () => { const w = await wiki(q, signal); return w.length && { by: 'Wikipédia', text: w.map(f => f.title + ': ' + f.text).join('\n\n'), sources: w }; };
+  const G = () => google((/^clima/.test(kind) ? 'Clima agora e previsão em ' : /^cota/.test(kind) ? 'Cotação atual: ' : /^not/.test(kind) ? 'Notícias mais recentes: ' : '') + q, signal), steps = /^clima/.test(kind) ? [() => weather(q, signal), G] : /^cota/.test(kind) ? [() => money(q, signal), G] : /^not/.test(kind) ? [() => news(q, signal), G] : [G, encyclopedia, () => news(q, signal)];
+  for (const f of steps) try { const x = await f(); if (x?.text) { used.find = x.by; return x; } failed.push('vazio'); } catch (e) { if (signal.aborted) throw e; failed.push(e.status || e.code || e.name || 'erro'); }
+  used.find = 'falhou (' + failed.join(', ') + ')';
+  return { text: 'A pesquisa não está disponível agora. Diga isso em poucas palavras e conte só o que você já sabe, avisando que pode estar desatualizado.', sources: [] };
+}
 // Resolves as soon as he starts to speak; live(show) then follows him to the end and gives the whole text.
 async function answerLive(q, o) {
   const L = connect(); let slow;
   await Promise.race([L.ready, new Promise((_, no) => { slow = setTimeout(() => no({ status: 'demorou para ligar' }), 3500); })]).finally(() => clearTimeout(slow));
-  await awake(); let say = q, sources = [];
-  if (o.webSearch && (asksSearch(q) || !L.tools && asksNow(q))) { go('pensando', 'Pesquisando'); const f = await lookup(q, o.signal); sources = f.sources; say = q + '\n\n(Resultado da pesquisa, para você contar com suas palavras: ' + f.text.slice(0, 3000) + ')'; }
+  await awake(); const sources = [];
+  if (o.webSearch && !L.tools && (asksSearch(q) || asksNow(q))) throw { status: 'esta linha não pesquisa' }; // the slower way can
+  used.find = '';
   if (L.dead) throw { status: 'caiu' };
   return new Promise((ok, no) => {
     let text = '', first = false, whole = false, tool = 0, show = () => {}, t; const box = speaker(1 + (cfg.rate - 1) * .6);
@@ -583,7 +614,7 @@ async function answerLive(q, o) {
       const c = d.serverContent;
       if (d.toolCall) {
         tool++; clearTimeout(t); if (!first) go('pensando', 'Pesquisando');
-        const out = await Promise.all((d.toolCall.functionCalls || []).map(async f => { const x = await lookup(f.args?.assunto || q, o.signal).catch(() => ({ text: 'A pesquisa falhou.', sources: [] })); sources.push(...x.sources); return { id: f.id, name: f.name, response: { resultado: x.text.slice(0, 3000) } }; }));
+        const out = await Promise.all((d.toolCall.functionCalls || []).map(async f => { const x = await lookup(f.args?.tipo || 'geral', f.args?.assunto || q, o.signal).catch(() => ({ text: 'A pesquisa falhou.', sources: [] })); sources.push(...x.sources); return { id: f.id, name: f.name, response: { resultado: x.text.slice(0, 3000) } }; }));
         tool--; if (L.turn !== turn || L.dead) return; L.ws.send(JSON.stringify({ toolResponse: { functionResponses: out } })); return wait(10000);
       }
       if (!c) return;
@@ -596,7 +627,7 @@ async function answerLive(q, o) {
       if (first && !tool) wait(6000);
       if ((c.generationComplete || c.turnComplete) && first && !tool) { whole = true; finish(); }
     } };
-    o.signal.addEventListener('abort', quit); L.ws.send(JSON.stringify({ realtimeInput: { text: say } })); wait(4500);
+    o.signal.addEventListener('abort', quit); L.ws.send(JSON.stringify({ realtimeInput: { text: q } })); wait(4500);
   });
 }
 const mouth = {
