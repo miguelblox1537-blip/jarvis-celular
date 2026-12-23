@@ -7,66 +7,124 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jarvis</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<meta name="theme-color" content="#071a30">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Michroma&display=swap">
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:dark;--ink:#eaf6ff;--soft:#9cc3de;--cy:#58c8ff;--line:#3b78a366;--card:linear-gradient(160deg,#0e2c4bd9,#081729d9);--fill:#0f2f50}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;height:100dvh;background:#000;color:#fff;font:17px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;height:100dvh;background:radial-gradient(90% 55% at 50% 46%,#0b3a68 0,#061a32 45%,#030a15 100%) #030a15;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 [hidden]{display:none!important}
-header{display:flex;align-items:center;gap:6px;padding:10px 12px 0 18px}
-h1{font-size:19px;font-weight:600;margin:0 auto 0 0}
-button,input,textarea,select{font:16px Inter,system-ui,sans-serif;color:#fff}
-button{min-height:44px;border:0;border-radius:22px;padding:0 16px;background:#1d1d1f;cursor:pointer}
-:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#orb{flex:1 1 46%;min-height:150px;position:relative}
+button,input,textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+button{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 16px;background:var(--fill);cursor:pointer}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+svg.i{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 16px;border-bottom:1px solid #3b78a340;background:#071a30b3}
+h1{font:400 17px/1 Michroma,Inter,sans-serif;letter-spacing:.06em;margin:0}
+header small{font:12px/1 "JetBrains Mono",monospace;color:var(--cy);margin-right:auto}
+header time{font:14px/1 "JetBrains Mono",monospace;color:var(--soft)}
+header button{width:44px;padding:0;display:grid;place-items:center;background:none;border-color:transparent;color:var(--soft)}
+#cards{display:flex;gap:10px;overflow-x:auto;padding:12px 16px 4px;flex:none;scroll-snap-type:x proximity;scroll-padding:16px;scrollbar-width:none}
+#cards::-webkit-scrollbar{display:none}
+.side{display:contents}
+.card{flex:0 0 172px;height:136px;scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 12px;text-align:left;overflow:hidden;display:block;line-height:1.3;position:relative}
+button.card{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+.card h3{display:flex;align-items:center;gap:7px;font:500 12px/1 "JetBrains Mono",monospace;color:var(--cy);margin:0 0 8px}
+.card h3 svg{width:14px;height:14px}
+.card p{margin:0;font-size:13px;color:var(--soft)}
+.card a{color:var(--ink);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;margin:0 0 8px}
+.card b{font-weight:600;color:var(--ink)}
+.big{font:300 34px/1 Inter,sans-serif;color:var(--ink)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pill{display:inline-block;border:1px solid var(--line);background:#0b2a48;border-radius:20px;padding:3px 9px;font-size:12px;color:var(--ink);white-space:nowrap}
+#news{flex-basis:250px}#sys{flex-basis:224px}
+#rings{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}
+#rings div{position:relative;font:11px/1.2 Inter,sans-serif;color:var(--soft)}
+#rings svg{width:100%;max-width:46px;display:block;margin:0 auto 3px;transform:rotate(-90deg)}
+#rings circle{fill:none;stroke:#1d4a70;stroke-width:3}
+#rings .v{stroke:#dff4ff;stroke-linecap:round;transition:stroke-dasharray .6s}
+#rings span{position:absolute;left:0;right:0;top:0;height:46px;display:grid;place-items:center;font:500 11px/1 "JetBrains Mono",monospace;color:var(--ink)}
+#bars{display:flex;align-items:flex-end;gap:2px;height:28px;margin-top:8px}
+#bars i{flex:0 0 calc((100% - 50px)/26);background:linear-gradient(#a8ecff,#2592c9);border-radius:1px;min-height:2px}
+#mix{display:flex;height:18px;border-radius:4px;overflow:hidden;background:#12395c;margin:9px 0 6px}
+#mix i{background:linear-gradient(#bdf3ff,#36a9dd)}#mix i+i{background:#2467a0}
+#orb{flex:1 1 46%;min-height:170px;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%}
-#state{margin:0;text-align:center;color:#b9b9be;font-size:15px;padding:0 18px}
-#log{flex:0 1 auto;max-height:34%;overflow-y:auto;padding:10px 20px;width:100%;max-width:720px;margin:0 auto;text-align:center}
-#log p{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
-#log .me{color:#a5a5ab;font-size:15px}
-#log a{display:block;color:#fff;font-size:14px;padding:6px 0;overflow-wrap:anywhere}
-form{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 14px;width:100%;max-width:720px;margin:0 auto}
-#talk{flex:1 1 100%;min-height:60px;border-radius:30px;font-size:19px;font-weight:600;background:#fff;color:#000}
-#text,textarea{flex:1;min-height:48px;border:0;border-radius:24px;padding:0 18px;background:#1d1d1f}
-::placeholder{color:#a5a5ab}
-dialog{width:min(460px,calc(100vw - 28px));border:0;border-radius:20px;background:#161617;color:#fff;padding:20px}
-dialog::backdrop{background:#000b}
+.read{position:absolute;top:8px;left:16px;font:12px/1.3 "JetBrains Mono",monospace;color:var(--soft);border-bottom:1px solid var(--cy);padding-bottom:4px}
+.read b{display:block;color:var(--ink);font-size:15px;font-weight:500}
+.read+.read{left:auto;right:16px;text-align:right}
+#state{margin:0;text-align:center;font:400 17px/1.4 Michroma,Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:0 18px}
+#state.msg{font:500 15px/1.4 Inter,sans-serif;letter-spacing:0;text-transform:none}
+#use{margin:0 0 2px;text-align:center;font:12px/1.5 "JetBrains Mono",monospace;color:var(--soft)}
+#vl{margin:4px 18px;text-align:center;font-size:14px;color:#ffe0a8}
+#log{flex:0 1 auto;max-height:27%;overflow-y:auto;padding:8px 20px 4px;width:100%;max-width:720px;margin:0 auto;text-align:center;scrollbar-width:thin;scrollbar-color:#3b78a3 transparent}
+#log p{margin:0 0 9px;white-space:pre-wrap;overflow-wrap:anywhere}
+#log .me{color:var(--soft);font-size:15px}
+#log a{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-size:13px;text-decoration:none;border:1px solid var(--line);background:#0b2a48;border-radius:20px;padding:7px 13px;margin:0 3px 7px}
+#form{padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));width:100%;max-width:720px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px}
+#talk{flex:1 1 100%;min-height:58px;border:0;border-radius:16px;font-size:18px;font-weight:600;background:linear-gradient(#7fdcff,#35aef0);color:#02192d;box-shadow:0 0 26px #2aa5f055}
+body[data-s=ouvindo] #talk{background:linear-gradient(#a5fff0,#39d8d0)}
+body[data-s=pensando] #talk{background:#14456f;color:var(--ink);box-shadow:none}
+#text{flex:1;min-height:50px;border:1px solid #4d9fd599;border-radius:16px;padding:0 16px;background:#0d4170}
+#send{width:52px;min-height:50px;padding:0;border:0;border-radius:16px;display:grid;place-items:center;background:#36d3d6;color:#022430}
+::placeholder{color:#b4d4ea}
+dialog{width:min(460px,calc(100vw - 28px));border:1px solid var(--line);border-radius:18px;background:#081a2e;color:var(--ink);padding:20px}
+dialog::backdrop{background:#020812d9}
 h2{font-size:20px;margin:0 0 14px}
 label{display:block;margin:14px 0 6px;font-weight:500}
 #voices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#voices button{background:#2a2a2d}
-#voices [aria-pressed=true]{background:#fff;color:#000}
-#rate{width:100%;height:44px;accent-color:#fff}
-textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:#2a2a2d}
-.note{font-size:14px;color:#b9b9be;margin:8px 0 0}
+#voices [aria-pressed=true],#close,#kf button:not(#kc),#lb,#help button{background:linear-gradient(#7fdcff,#35aef0)!important;color:#02192d!important;border:0;font-weight:600}
+#rate{width:100%;height:44px;accent-color:var(--cy)}
+textarea,#city,#ki{width:100%;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--fill)!important;padding:12px 14px}
+textarea{height:96px}#city{min-height:48px}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}
-.check input{width:22px;height:22px;accent-color:#fff}
-#close{width:100%;margin-top:14px;background:#fff;color:#000;font-weight:600}
-#login{position:fixed;inset:0;z-index:5;background:#000;overflow:auto;display:grid;place-items:center;padding:20px}
-#login form{display:grid;gap:6px;max-width:360px;padding:0;margin:auto}
-#login h2{font-size:32px;margin:0 0 8px}
-#login input{width:100%;min-height:52px;border:0;border-radius:16px;padding:0 16px;background:#1d1d1f}
-#login button{margin-top:16px;min-height:56px;border-radius:28px;background:#fff;color:#000;font-weight:600}
-#where{position:fixed;inset:0;z-index:6;background:#000;overflow:auto;display:grid;place-items:center;padding:24px}#where>div{max-width:400px;font-size:18px}
+.check input{width:22px;height:22px;accent-color:var(--cy)}
+#set>button{width:100%;margin-top:14px;background:var(--fill)!important}
+#close{width:100%;margin-top:14px}
+#login{position:fixed;inset:0;z-index:5;background:radial-gradient(80% 50% at 50% 26%,#0d4a80 0,#061a32 55%,#030a15 100%) #030a15;overflow:auto;display:grid;place-items:center;padding:20px}
+#login form{display:grid;gap:6px;width:100%;max-width:350px;margin:auto}
+#login h2{font:400 30px/1.2 Michroma,Inter,sans-serif;letter-spacing:.08em;text-align:center;margin:12px 0 10px}
+#login .em{width:150px;margin:0 auto;fill:none;stroke:var(--cy)}
+#login input{width:100%;min-height:52px;border:1px solid var(--line);border-radius:14px;padding:0 16px;background:var(--fill)}
+#login button{margin-top:16px;min-height:56px;border-radius:16px}
+#login .note{text-align:center}
+#where{position:fixed;inset:0;z-index:6;background:#030a15;overflow:auto;display:grid;place-items:center;padding:24px}#where>div{max-width:400px;font-size:18px}
 #lerr{min-height:24px;margin:8px 0 0;color:#ffb4a8}
-#help{margin:8px 14px 0;padding:12px 16px;border-radius:16px;background:#2a2a2d;font-size:15px}
-#help p{margin:0 0 10px}#help button{background:#fff;color:#000}
+#help{margin:8px 14px 0;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:#0b2745;font-size:15px}
+#help p{margin:0 0 10px}
+@media(max-height:640px) and (max-width:899px){#cards{display:none}#log{max-height:32%}}
+@media(min-width:900px){
+body{display:grid;grid-template:auto auto minmax(0,1fr) auto auto auto auto auto/250px minmax(0,1fr) 250px;column-gap:16px}
+header,#help{grid-column:1/-1}#cards{display:contents}
+.side{display:flex;flex-direction:column;gap:12px;grid-row:3/9;grid-column:1;padding:16px 0 16px 16px;overflow-y:auto}.side+.side{grid-column:3;padding:16px 16px 16px 0}
+.card{flex:0 0 auto!important;height:auto;min-height:136px;width:100%}
+#orb{grid-row:3}#vl{grid-row:4}#state{grid-row:5}#use{grid-row:6}#log{grid-row:7;max-height:24vh}#form{grid-row:8}
+#orb,#vl,#state,#use,#log,#form{grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div id="where" hidden><div><h2 style="font-size:28px">Aqui não vai funcionar</h2><p id="wt"></p><p>Desse jeito o celular bloqueia o microfone e a voz. O Jarvis precisa estar em um site, com endereço https://, aberto no Chrome.</p><button id="wgo" type="button">Entrar assim mesmo, só por texto</button></div></div>
-<div id="login"><form id="lf"><h2>Jarvis</h2>
+<div id="login"><form id="lf"><svg class="em" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" stroke-width="1" opacity=".4"/><path d="M60 5a55 55 0 0 1 48 28M12 87a55 55 0 0 1-3-50" stroke-width="3"/><circle cx="60" cy="60" r="45" stroke-width="5" stroke-dasharray="1.5 9" opacity=".7"/><circle cx="60" cy="60" r="31" stroke="#c9f0ff" stroke-width="2"/><circle cx="60" cy="60" r="17" fill="#58c8ff" stroke="none" opacity=".9"/></svg><h2>JARVIS</h2>
 <label for="lu">Usuário</label><input id="lu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 <label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required>
-<button id="lb">Entrar</button><p class="note">Versão 10</p><p id="lerr" role="alert"></p></form></div>
-<header><h1>Jarvis</h1><button id="fresh" type="button">Nova conversa</button><button id="gear" type="button">Ajustes</button></header>
+<button id="lb">Entrar</button><p class="note">Versão 11</p><p id="lerr" role="alert"></p></form></div>
+<header><h1>JARVIS</h1><small>MARK XI</small><time id="clock"></time><button id="fresh" type="button" aria-label="Nova conversa" title="Nova conversa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3.2-6.4L20 4v5h-5"/></svg></button><button id="gear" type="button" aria-label="Ajustes" title="Ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></header>
 <div id="help" hidden><p id="ht"></p><button id="copy" type="button">Copiar link</button></div>
-<div id="orb"><canvas id="c" aria-hidden="true"></canvas></div>
-<p id="vl" role="status" hidden style="margin:0 18px 6px;text-align:center;font-size:15px"></p>
+<div id="cards"><div class="side">
+<button class="card" id="wx" type="button"><h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10.500 3.800 3.800 0 0 0 7 18z"/></svg>Clima</h3><div id="wxin"><p>Toque para escolher sua cidade.</p></div></button>
+<section class="card" id="news"><h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H5a1 1 0 0 1-1-1zM17 9h3v9a1 1 0 0 1-3 0M7 9h7M7 13h7"/></svg>Notícias</h3><div id="newsin"><p>Buscando manchetes…</p></div></section>
+</div><div class="side">
+<section class="card" id="sys"><h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>Sistema</h3><div id="rings"><div><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="v" id="r-bat" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100"/></svg><span id="t-bat">–</span>Bateria</div><div><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="v" id="r-net" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100"/></svg><span id="t-net">–</span>Rede</div><div><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="v" id="r-mem" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100"/></svg><span id="t-mem">–</span>Memória</div><div><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="v" id="r-fps" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100"/></svg><span id="t-fps">–</span>Fluidez</div></div><div id="bars" aria-hidden="true"></div></section>
+<section class="card" id="fx"><h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg>Câmbio</h3><div id="fxin"><p>Buscando cotação…</p></div></section>
+<section class="card" id="cost"><h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Consumo de hoje</h3><div class="big" id="tok" style="font-size:26px">0</div><p>tokens em <b id="calls">0</b> chamadas</p><div id="mix"><i id="mv" style="width:0"></i><i id="mt" style="width:0"></i></div><p class="row"><span>Voz <b id="pv">0%</b></span><span>Texto <b id="pt">0%</b></span></p></section>
+</div></div>
+<div id="orb"><canvas id="c" aria-hidden="true"></canvas><div class="read">Resposta<b id="rd1">–</b></div><div class="read">Linha<b id="rd2">–</b></div></div>
+<p id="vl" role="status" hidden></p>
 <p id="state" role="status">Conectando</p>
+<p id="use"></p>
 <div id="log" aria-live="polite"></div>
 <form id="form"><button id="talk" type="button" hidden>Falar</button>
-<input id="text" aria-label="Sua mensagem" placeholder="Ou escreva aqui" autocomplete="off" enterkeyhint="send"><button id="send">Enviar</button></form>
+<input id="text" aria-label="Sua mensagem" placeholder="Fale ou escreva para o Jarvis" autocomplete="off" enterkeyhint="send"><button id="send" aria-label="Enviar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
 <dialog id="set" aria-labelledby="sh"><h2 id="sh">Ajustes</h2>
 <div id="vbox"><b>Voz</b><div id="voices" style="margin-top:8px"></div>
 <p class="note">As quatro primeiras são vozes naturais do Google, com cota grátis por dia. Sem limite é mais simples e baixa 90 MB na primeira vez.</p>
@@ -75,9 +133,10 @@ textarea{width:100%;height:96px;padding:12px 16px;border-radius:16px;background:
 <p class="note" id="tr" role="status"></p>
 <label class="check"><input id="mute" type="checkbox"> Responder só por texto</label>
 <label class="check" id="wbox" hidden><input id="web" type="checkbox"> Pesquisar na internet quando precisar</label>
+<label for="city">Sua cidade</label><input id="city" type="text" placeholder="Ex.: Recife, Pernambuco" autocomplete="off"><p class="note">Usada no painel de clima.</p>
 <label for="about">Sobre você</label><textarea id="about" placeholder="Seu nome, como quer ser chamado, do que você gosta"></textarea>
 <p class="note">Fica salvo só neste navegador e vai junto com cada pergunta ao Google Gemini.</p>
-<p class="note" id="dbg">Versão 10.</p>
+<p class="note" id="dbg">Versão 11.</p>
 <button id="chave" type="button" style="width:100%;margin-top:14px;background:#2a2a2d">Trocar a chave do Google</button>
 <button id="close" type="button">Pronto</button></dialog>
 <dialog id="kbox" aria-labelledby="kh"><form id="kf" style="display:block;padding:0"><h2 id="kh">Ligar o cérebro</h2>
@@ -101,33 +160,58 @@ let chat = [], state = 'conectando', sample, canSearch = false, tts, dict, Rec, 
 const LABEL = { ouvindo: 'Terminei de falar', pensando: 'Só um instante…', pronto: 'Falar', falando: 'Interromper e falar', conectando: 'Falar' };
 const NAME = { ouvindo: 'Ouvindo', pronto: 'Pronto', pensando: 'Pensando', falando: 'Falando' };
 let busyAt = 0;
-const go = (s, t) => { if (s === 'pensando' && state !== s) { busyAt = performance.now(); setTimeout(() => { if (state === 'pensando') $('talk').textContent = 'Cancelar'; }, 6000); } LABEL.pensando = performance.now() - busyAt > 6000 ? 'Cancelar' : 'Só um instante…'; state = s; $('state').textContent = t || NAME[s]; $('talk').textContent = LABEL[s] || 'Parar'; };
+const go = (s, t) => { if (s === 'pensando' && state !== s) { busyAt = performance.now(); setTimeout(() => { if (state === 'pensando') $('talk').textContent = 'Cancelar'; }, 6000); } LABEL.pensando = performance.now() - busyAt > 6000 ? 'Cancelar' : 'Só um instante…'; state = s; document.body.dataset.s = s; $('state').className = (t || '').length > 22 ? 'msg' : ''; $('state').textContent = t || NAME[s]; $('talk').textContent = LABEL[s] || 'Parar'; };
 
 // Sphere, from the original project.
 const cv = $('c'), g = cv.getContext('2d'), pts = []; let W, H;
-const N = innerWidth < 700 ? 1500 : 2400;
+const N = innerWidth < 700 ? 2600 : 3600;
 for (let i = 0; i < N; i++) { const y = 1 - i / (N - 1) * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653; pts.push([Math.cos(a) * r, y, Math.sin(a) * r, Math.random() * 6.283]); }
 const size = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); });
 size.observe(cv);
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 let lvl = 0, rot = 0, spin = .002;
+const N2 = 9, shades = Array.from({ length: N2 }, (_, i) => { const k = i / (N2 - 1); return `rgb(${Math.round(20 + 190 * k * k)},${Math.round(95 + 145 * k)},${Math.round(190 + 65 * k)})`; });
+let fps = 60, seen = 0;
+const arc = (x, y, r, a, b, w, al) => { g.globalAlpha = al; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); };
 function frame(now) {
   requestAnimationFrame(frame); if (!W) return;
+  if (seen) fps += (Math.min(120, 1000 / Math.max(1, now - seen)) - fps) * .04; seen = now;
+  if (fps < 36 && now > 8000 && pts.length > 1000) { const few = pts.filter((_, i) => i % 2); pts.length = 0; pts.push(...few); fps = 60; } // a slow phone draws fewer points
   const t = calm.matches ? 0 : now / 1000, busy = state === 'pensando' || state === 'conectando', talk = state === 'falando';
   kick *= .94;
   const goal = talk ? level() : state === 'ouvindo' ? .12 + kick : busy ? .16 + .1 * Math.sin(t * 3.4) : .04 + .03 * Math.sin(t * 1.2);
   lvl += (goal - lvl) * .2; spin += ((busy ? .014 : talk ? .006 : .0024) - spin) * .04; if (!calm.matches) rot += spin;
   g.clearRect(0, 0, W, H);
-  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * .3 * (1 + lvl * .3), glow = g.createRadialGradient(cx, cy, R * .05, cx, cy, R * 1.65);
-  glow.addColorStop(0, `rgba(255,255,255,${.09 + lvl * .22})`); glow.addColorStop(1, 'rgba(255,255,255,0)');
-  g.globalAlpha = 1; g.fillStyle = glow; g.fillRect(0, 0, W, H); g.fillStyle = '#fff';
-  const cr = Math.cos(rot), sr = Math.sin(rot), ci = Math.cos(.42), si = Math.sin(.42), f = talk || state === 'ouvindo' ? .6 : .35;
+  const cx = W / 2, cy = (H - 22) / 2 + 2, B = Math.min(W * .92, H - 30) / 2, R = B * .63 * (1 + lvl * .16);
+  let gl = g.createRadialGradient(cx, cy, 0, cx, cy, B * 1.35);
+  gl.addColorStop(0, `rgba(30,150,255,${.5 + lvl * .4})`); gl.addColorStop(.42, 'rgba(14,98,190,.3)'); gl.addColorStop(1, 'rgba(6,40,90,0)');
+  g.globalAlpha = 1; g.fillStyle = gl; g.fillRect(0, 0, W, H);
+  // rings and ticks
+  g.strokeStyle = '#9fe0ff'; g.lineCap = 'round'; const q = t * (busy ? .9 : .12), P = Math.PI;
+  arc(cx, cy, B * .97, -.75, .8, 1, .45); arc(cx, cy, B * .97, P - .8, P + .75, 1, .45);
+  arc(cx, cy, B * .97, -.45 + Math.sin(q) * .3, .15 + Math.sin(q) * .3, 2.4, .95); arc(cx, cy, B * .9, P - .75 + Math.sin(q * 1.3) * .25, P - .25 + Math.sin(q * 1.3) * .25, 2, .85);
+  g.lineWidth = 1.2; g.globalAlpha = .6; g.beginPath();
+  for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * P + .08; if (Math.abs(Math.cos(a)) > .97) continue; g.moveTo(cx + Math.cos(a) * B * .84, cy + Math.sin(a) * B * .84); g.lineTo(cx + Math.cos(a) * B * .875, cy + Math.sin(a) * B * .875); } g.stroke();
+  // the sphere: slow swell that grows with the voice
+  const cr = Math.cos(rot), sr = Math.sin(rot), ci = Math.cos(.42), si = Math.sin(.42), f = .06 + lvl * .1, bins = Array.from({ length: N2 }, () => []);
   for (const p of pts) {
-    const w = 1 + lvl * f * Math.sin(p[3] + t * 6 + p[1] * 5), x = p[0] * w, y = p[1] * w, z = p[2] * w;
-    const x1 = x * cr + z * sr, z1 = z * cr - x * sr, y1 = y * ci - z1 * si, z2 = y * si + z1 * ci;
-    const d = (z2 + 1.3) / 2.6, e = 1.4 / (1.9 - z2 * .5), s = (.55 + 1.35 * d) * (1 + lvl * .35);
-    g.globalAlpha = Math.max(.04, Math.min(1, .06 + .9 * d * d)); g.fillRect(cx + x1 * R * e - s / 2, cy + y1 * R * e - s / 2, s, s);
+    const w = 1 + f * (Math.sin(p[0] * 3.1 + t * 1.3) + Math.sin(p[1] * 4.3 - t * 1.7 + p[2] * 2) * .8 + lvl * Math.sin(p[3] + t * 6) * .5), x = p[0] * w, y = p[1] * w, z = p[2] * w;
+    const x1 = x * cr + z * sr, z1 = z * cr - x * sr, y1 = y * ci - z1 * si, z2 = y * si + z1 * ci, edge = Math.min(1, Math.hypot(x1, y1));
+    const d = Math.max(0, Math.min(1, (z2 + 1.2) / 2.4)), k = Math.min(1, .25 * d + .75 * edge ** 5 + .12), e = 1.4 / (1.9 - z2 * .28) * 1.22;
+    bins[Math.round(k * (N2 - 1))].push(cx + x1 * R * e, cy + y1 * R * e, (1 + 1.2 * d) * (1 + lvl * .3));
   }
+  bins.forEach((b, i) => { g.fillStyle = shades[i]; g.globalAlpha = .4 + .6 * i / (N2 - 1); for (let j = 0; j < b.length; j += 3) g.fillRect(b[j] - b[j + 2] / 2, b[j + 1] - b[j + 2] / 2, b[j + 2], b[j + 2]); });
+  gl = g.createRadialGradient(cx, cy, 0, cx, cy, R * .8); gl.addColorStop(0, `rgba(120,225,255,${.4 + lvl * .5})`); gl.addColorStop(1, 'rgba(30,140,240,0)');
+  g.globalAlpha = 1; g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, R * .8, 0, 7); g.fill();
+  // two satellites
+  g.strokeStyle = '#7fd0ff';
+  for (const [tilt, sp, rr] of [[.38, .5, .86], [-.5, -.36, .8]]) {
+    g.globalAlpha = .3; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, B * rr, B * .24, tilt, 0, 7); g.stroke();
+    const a = t * sp * (busy ? 4 : 1) + rr * 9, ex = Math.cos(a) * B * rr, ey = Math.sin(a) * B * .24; g.globalAlpha = 1; g.fillStyle = '#e6f8ff'; g.beginPath(); g.arc(cx + ex * Math.cos(tilt) - ey * Math.sin(tilt), cy + ex * Math.sin(tilt) + ey * Math.cos(tilt), 2.2, 0, 7); g.fill();
+  }
+  // voice line
+  g.fillStyle = '#8fdcff'; for (let i = -16; i <= 16; i++) { const h = 2 + 14 * lvl * (1 - Math.abs(i) / 18) * (1 + Math.sin(i * 1.9 + t * 11)); g.globalAlpha = .9 - Math.abs(i) / 22; g.fillRect(cx + i * 4, H - 10 - h / 2, 2, h); }
+  g.globalAlpha = 1;
 }
 requestAnimationFrame(frame);
 
@@ -181,7 +265,7 @@ const hush = () => { sayId++; synth?.cancel(); tts?.stop(); };
 
 function systemNow() {
   const about = cfg.about.trim();
-  return `${PERSONA}\nAgora são ${new Date().toLocaleString('pt-BR')}.${about ? `\nSobre a pessoa: ${about}` : ''}`;
+  return `${PERSONA}\nAgora são ${new Date().toLocaleString('pt-BR')}.${cfg.city ? `\nA pessoa mora em ${cfg.city}: use essa cidade quando ela falar do clima sem dizer outra.` : ''}${about ? `\nSobre a pessoa: ${about}` : ''}`;
 }
 async function ask(q, wav) {
   q = q.trim(); if (!q || abort) return;
@@ -260,7 +344,7 @@ $('gear').onclick = () => $('set').showModal(); $('close').onclick = () => $('se
 $('test').onclick = async () => { $('tr').textContent = 'Falando. Confira o volume de mídia do celular.'; const e = await say('Teste de voz. Se está me ouvindo, Senhor, está tudo em ordem.'); $('tr').textContent = e ? e : 'Teste concluído.'; };
 $('copy').onclick = () => navigator.clipboard.writeText(location.href).then(() => { $('copy').textContent = 'Link copiado'; }, () => { $('ht').textContent = 'Copie este link: ' + location.href; });
 
-const VERSION = 10;
+const VERSION = 11;
 // Stands in for what claude.ai gave the page: Gemini (free key) answers and speaks. Piper's "Faber" voice (CC0) is the offline choice.
 const URL_LIBS = 'https://cdn.jsdelivr.net/npm/', PIPER = URL_LIBS + '@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
 const MODEL = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx';
@@ -300,6 +384,7 @@ async function gemini(model, turns, search, signal, wav, system) {
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map((m, i) => ({ role: m.role === 'user' ? 'user' : 'model', parts: wav && i === turns.length - 1 ? [{ text: m.content }, { inlineData: { mimeType: 'audio/wav', data: wav } }] : [{ text: m.content }] })), ...(fast && { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } }), ...(search && { tools: [{ google_search: {} }] }) }) }, search ? 18000 : 14000, signal), j = r.j;
   if (fast && r.status === 400 && /thinking/i.test(j.error?.message || '')) { dull.add(model); return gemini(model, turns, search, signal, wav, system); }
   if (!r.ok) throw { status: r.status, error: j.error, message: j.error?.message || '', key: /api.?key/i.test(j.error?.message || '') };
+  count(j.usageMetadata?.totalTokenCount, 'texto');
   const c = j.candidates?.[0], text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
   if (!text) throw { status: 0, message: 'resposta vazia' };
   return { text, sources: (c.groundingMetadata?.groundingChunks || []).map(x => ({ url: x.web?.uri, title: x.web?.title })).filter(x => x.url) };
@@ -464,7 +549,7 @@ async function natural(text, voice, live) {
     const j = res.j, d = j.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
     if (!live()) return;
     if (!res.ok || !d) { last = res.ok ? 'sem áudio' : res.status; if (res.status === 429 || res.status === 'demorou') spent.add(m, j.error); if (res.status === 'demorou') break; continue; }
-    used.voice = m + ' (' + (d.mimeType || '?') + ')'; let wav = un64(d.data);
+    count(j.usageMetadata?.totalTokenCount, 'voz'); used.voice = m + ' (' + (d.mimeType || '?') + ')'; let wav = un64(d.data);
     if (String.fromCharCode(...wav.slice(0, 4)) !== 'RIFF' && !/mp3|mpeg|ogg/.test(d.mimeType)) { // bare 16-bit samples: add a WAV header
       const hz = +(/rate=(\d+)/.exec(d.mimeType)?.[1] || 24000), h = new DataView(new ArrayBuffer(44)), put = (i, t) => [...t].forEach((c, k) => h.setUint8(i + k, c.charCodeAt(0)));
       put(0, 'RIFF'); h.setUint32(4, 36 + wav.length, true); put(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true); h.setUint32(24, hz, true); h.setUint32(28, hz * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); put(36, 'data'); h.setUint32(40, wav.length, true);
@@ -551,6 +636,7 @@ const dial = (L, model, tools) => new Promise((ok, no) => {
   ws.onmessage = e => { line = line.then(async () => {
     const d = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text());
     if (d.setupComplete) { up = true; clearTimeout(t); return ok(); }
+    if (d.usageMetadata) count(d.usageMetadata.totalTokenCount, 'voz', false);
     if (d.goAway) L.born = 0; // closing soon: the next question opens a new line
     L.turn?.on(d).catch(() => {});
   }).catch(() => {}); };
@@ -568,21 +654,22 @@ async function weather(where, signal) { // Open-Meteo: free, no key
   const place = [p.name, p.admin1, p.country].filter(Boolean).join(', '); let w;
   try { w = await grab('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: p.latitude, longitude: p.longitude, current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max', timezone: 'auto', forecast_days: 4 }), signal, 5000); } catch (e) { if (signal.aborted) throw e; return norway(p, place, signal); }
   const c = w.current, d = w.daily, n = Math.round;
-  return { by: 'Open-Meteo', text: `Clima em ${place}. Agora: ${n(c.temperature_2m)} graus, sensação de ${n(c.apparent_temperature)}, ${SKY[c.weather_code] || ''}, umidade ${c.relative_humidity_2m}%, vento ${n(c.wind_speed_10m)} km/h.\n` + d.time.map((t, i) => `${['Hoje', 'Amanhã'][i] || t.split('-').reverse().slice(0, 2).join('/')}: ${SKY[d.weather_code[i]] || ''}, mínima ${n(d.temperature_2m_min[i])}, máxima ${n(d.temperature_2m_max[i])}, chance de chuva ${d.precipitation_probability_max[i] ?? '?'}%.`).join('\n'), sources: [{ title: 'Open-Meteo', url: 'https://open-meteo.com/' }] };
+  return { by: 'Open-Meteo', now: { t: n(c.temperature_2m), hi: n(d.temperature_2m_max[0]), lo: n(d.temperature_2m_min[0]), rain: (d.precipitation_probability_max[0] ?? 0) + '% de chuva', sky: SKY[c.weather_code] || '', city: p.name }, text: `Clima em ${place}. Agora: ${n(c.temperature_2m)} graus, sensação de ${n(c.apparent_temperature)}, ${SKY[c.weather_code] || ''}, umidade ${c.relative_humidity_2m}%, vento ${n(c.wind_speed_10m)} km/h.\n` + d.time.map((t, i) => `${['Hoje', 'Amanhã'][i] || t.split('-').reverse().slice(0, 2).join('/')}: ${SKY[d.weather_code[i]] || ''}, mínima ${n(d.temperature_2m_min[i])}, máxima ${n(d.temperature_2m_max[i])}, chance de chuva ${d.precipitation_probability_max[i] ?? '?'}%.`).join('\n'), sources: [{ title: 'Open-Meteo', url: 'https://open-meteo.com/' }] };
 }
 async function norway(p, place, signal) { // MET Norway, worldwide: free, no key
   const j = await grab(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.latitude.toFixed(3)}&lon=${p.longitude.toFixed(3)}`, signal), list = j.properties?.timeseries || []; if (!list.length) return;
   const name = c => { const k = (c || '').split('_')[0]; return /thunder/.test(k) ? 'chuva com trovoadas' : /snow|sleet/.test(k) ? 'neve' : { clearsky: 'céu limpo', fair: 'poucas nuvens', partlycloudy: 'parcialmente nublado', cloudy: 'nublado', fog: 'neblina', lightrain: 'chuva fraca', lightrainshowers: 'pancadas de chuva fracas', rain: 'chuva', rainshowers: 'pancadas de chuva', heavyrain: 'chuva forte', heavyrainshowers: 'pancadas de chuva fortes' }[k] || ''; };
   const n = Math.round, a = list[0].data, i = a.instant.details, days = {}, zone = p.timezone || 'America/Sao_Paulo';
   for (const x of list) { const d = new Date(x.time).toLocaleDateString('pt-BR', { timeZone: zone, day: '2-digit', month: '2-digit' }), y = days[d] ??= { t: [], rain: 0 }; y.t.push(x.data.instant.details.air_temperature); y.rain += (x.data.next_1_hours || x.data.next_6_hours)?.details?.precipitation_amount || 0; }
-  return { by: 'MET Norway', text: `Clima em ${place}. Agora: ${n(i.air_temperature)} graus, ${name((a.next_1_hours || a.next_6_hours)?.summary?.symbol_code)}, umidade ${n(i.relative_humidity)}%, vento ${n(i.wind_speed * 3.6)} km/h.\n` + Object.entries(days).slice(0, 4).map(([d, y], k) => `${['Resto de hoje', 'Amanhã'][k] || d}: mínima ${n(Math.min(...y.t))}, máxima ${n(Math.max(...y.t))}, ${y.rain < .3 ? 'sem chuva prevista' : y.rain < 5 ? 'pouca chuva' : y.rain < 20 ? 'chuva' : 'muita chuva'}.`).join('\n'), sources: [{ title: 'MET Norway', url: 'https://www.met.no/en' }] };
+  const d0 = Object.values(days)[0];
+  return { by: 'MET Norway', now: { t: n(i.air_temperature), hi: n(Math.max(...d0.t)), lo: n(Math.min(...d0.t)), rain: d0.rain < .3 ? 'Sem chuva hoje' : d0.rain < 5 ? 'Pouca chuva' : 'Chuva hoje', sky: name((a.next_1_hours || a.next_6_hours)?.summary?.symbol_code), city: p.name }, text: `Clima em ${place}. Agora: ${n(i.air_temperature)} graus, ${name((a.next_1_hours || a.next_6_hours)?.summary?.symbol_code)}, umidade ${n(i.relative_humidity)}%, vento ${n(i.wind_speed * 3.6)} km/h.\n` + Object.entries(days).slice(0, 4).map(([d, y], k) => `${['Resto de hoje', 'Amanhã'][k] || d}: mínima ${n(Math.min(...y.t))}, máxima ${n(Math.max(...y.t))}, ${y.rain < .3 ? 'sem chuva prevista' : y.rain < 5 ? 'pouca chuva' : y.rain < 20 ? 'chuva' : 'muita chuva'}.`).join('\n'), sources: [{ title: 'MET Norway', url: 'https://www.met.no/en' }] };
 }
 async function money(what, signal) { // AwesomeAPI, then ExchangeRate-API: free, no key
   const t = flat(what), known = { USD: /dolar|usd/, EUR: /euro|eur\b/, BTC: /bitcoin|btc/, GBP: /libra|gbp/, ARS: /peso|ars/, JPY: /iene|jpy/, ETH: /ethereum|eth\b/ }; let want = Object.keys(known).filter(k => known[k].test(t)); if (!want.length) { if (t && !/moeda|cambio|cotac/.test(t)) return; want = ['USD', 'EUR', 'BTC']; }
   const real = v => (+v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: v < 1 ? 4 : 2 });
-  try { const j = await grab('https://economia.awesomeapi.com.br/json/last/' + want.map(k => k + '-BRL').join(','), signal, 5000), rows = Object.values(j).filter(x => x.bid); if (rows.length) return { by: 'AwesomeAPI', text: rows.map(x => `${x.name}: ${real(x.bid)}, variação de ${x.pctChange}% no dia (atualizado em ${x.create_date}).`).join('\n'), sources: [{ title: 'AwesomeAPI', url: 'https://docs.awesomeapi.com.br/api-de-moedas' }] }; } catch (e) { if (signal.aborted) throw e; }
+  try { const j = await grab('https://economia.awesomeapi.com.br/json/last/' + want.map(k => k + '-BRL').join(','), signal, 5000), rows = Object.values(j).filter(x => x.bid); if (rows.length) return { by: 'AwesomeAPI', rows: rows.map(x => [x.name.split('/')[0].replace(' Americano', ''), real(x.bid)]), text: rows.map(x => `${x.name}: ${real(x.bid)}, variação de ${x.pctChange}% no dia (atualizado em ${x.create_date}).`).join('\n'), sources: [{ title: 'AwesomeAPI', url: 'https://docs.awesomeapi.com.br/api-de-moedas' }] }; } catch (e) { if (signal.aborted) throw e; }
   const j = await grab('https://open.er-api.com/v6/latest/BRL', signal, 5000), rows = want.filter(k => j.rates?.[k]);
-  if (rows.length) return { by: 'ExchangeRate-API', text: rows.map(k => `1 ${k} = ${real(1 / j.rates[k])} (atualizado em ${j.time_last_update_utc}).`).join('\n'), sources: [{ title: 'ExchangeRate-API', url: 'https://www.exchangerate-api.com' }] };
+  if (rows.length) return { by: 'ExchangeRate-API', rows: rows.map(k => [{ USD: 'Dólar', EUR: 'Euro' }[k] || k, real(1 / j.rates[k])]), text: rows.map(k => `1 ${k} = ${real(1 / j.rates[k])} (atualizado em ${j.time_last_update_utc}).`).join('\n'), sources: [{ title: 'ExchangeRate-API', url: 'https://www.exchangerate-api.com' }] };
 }
 const papers = {};
 async function news(about, signal) { // Google News headlines through rss2json: free, no key
@@ -637,7 +724,7 @@ async function answerLive(q, o) {
       if (first && !tool) wait(6000);
       if ((c.generationComplete || c.turnComplete) && first && !tool) { whole = true; finish(); }
     } };
-    o.signal.addEventListener('abort', quit); L.ws.send(JSON.stringify({ realtimeInput: { text: q } })); wait(4500);
+    o.signal.addEventListener('abort', quit); count(0, 'voz'); L.ws.send(JSON.stringify({ realtimeInput: { text: q } })); wait(4500);
   });
 }
 const mouth = {
@@ -667,8 +754,8 @@ $('kf').onsubmit = async e => {
   } catch { $('kr').textContent = 'Sem internet. Tente de novo.'; }
 };
 $('kc').onclick = () => $('kbox').close(); $('chave').onclick = () => { $('set').close(); askKey(); };
-const afterLogin = async pass => { await vault.unlock(pass); if (gkey) { say(HELLO); if (canLive()) connect(); } else go('pronto'); if (cfg.voice === 'faber') startVoice().catch(() => {}); if (!gkey) askKey(); };
-const resume = async () => { const [raw, salt] = (sessionStorage.getItem('jarvis-chave') || '|').split('|'); vault.salt = un64(salt); await vault.open(un64(raw)); if (cfg.voice === 'faber') startVoice().catch(() => {}); if (!gkey) askKey(); };
+const afterLogin = async pass => { await vault.unlock(pass); if (gkey) { say(HELLO); if (canLive()) connect(); } else go('pronto'); if (cfg.voice === 'faber') startVoice().catch(() => {}); if (!gkey) askKey(); panels(); };
+const resume = async () => { const [raw, salt] = (sessionStorage.getItem('jarvis-chave') || '|').split('|'); vault.salt = un64(salt); await vault.open(un64(raw)); if (cfg.voice === 'faber') startVoice().catch(() => {}); if (!gkey) askKey(); panels(); };
 const use = async n => ({ sample: brain, tts: mouth })[n] || null;
 
 // Listening: record, stop at silence, and send the sound itself to Gemini. Needs only the ordinary microphone permission.
@@ -768,6 +855,57 @@ fresh(); document.addEventListener('visibilitychange', () => { if (!document.hid
 
 $('text').addEventListener('focus', () => { if (canLive()) connect(); });
 $('set').addEventListener('close', () => link?.drop()); $('fresh').addEventListener('click', () => link?.drop());
+
+// Panels. Every number here is measured or fetched; what the phone does not tell shows as "n/d".
+const el = (tag, text, cls) => { const x = document.createElement(tag); if (text != null) x.textContent = text; if (cls) x.className = cls; return x; };
+const today = () => new Date().toLocaleDateString('pt-BR'), num = n => Math.round(n).toLocaleString('pt-BR');
+let tally = load('jarvis-consumo', {});
+function count(tokens, kind, call = true) {
+  if (tally.day !== today()) tally = { day: today(), voz: 0, texto: 0, calls: 0 };
+  tally[kind] += tokens || 0; if (call) tally.calls++; store('jarvis-consumo', tally); showUse();
+}
+function showUse() {
+  const u = tally.day === today() ? tally : { voz: 0, texto: 0, calls: 0 }, all = u.voz + u.texto, v = all ? Math.round(u.voz / all * 100) : 0;
+  $('tok').textContent = num(all); $('calls').textContent = u.calls; $('mv').style.width = v + '%'; $('mt').style.width = (all ? 100 - v : 0) + '%'; $('pv').textContent = v + '%'; $('pt').textContent = (all ? 100 - v : 0) + '%';
+  $('use').textContent = num(all) + ' tokens · ' + u.calls + (u.calls === 1 ? ' chamada' : ' chamadas') + ' hoje';
+}
+const ring = (k, part, text) => { $('r-' + k).setAttribute('stroke-dasharray', Math.max(0, Math.min(100, part * 100)) + ' 100'); $('t-' + k).textContent = text; };
+let cell; const beat = []; navigator.getBattery?.().then(b => { cell = b; }).catch(() => {});
+function pulse() {
+  if (document.hidden) return;
+  $('clock').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const net = navigator.connection, m = performance.memory;
+  cell ? ring('bat', cell.level, Math.round(cell.level * 100) + '%') : ring('bat', 0, 'n/d');
+  !navigator.onLine ? ring('net', 0, 'off') : net?.downlink ? ring('net', net.downlink / 10, net.downlink >= 10 ? '10+' : String(net.downlink).replace('.', ',')) : ring('net', 0, 'n/d');
+  m ? ring('mem', m.usedJSHeapSize / m.jsHeapSizeLimit, Math.round(m.usedJSHeapSize / 1048576) + 'M') : ring('mem', 0, 'n/d');
+  ring('fps', fps / 60, Math.round(fps));
+  beat.push(fps); if (beat.length > 26) beat.shift();
+  $('bars').replaceChildren(...beat.map(v => { const i = el('i'); i.style.height = Math.min(100, v / 60 * 88) + '%'; return i; }));
+  $('rd1').textContent = used.wait ? (used.wait / 1000).toFixed(1).replace('.', ',') + ' s' : '–';
+  $('rd2').textContent = !navigator.onLine ? 'Sem internet' : link && !link.dead && link.ws?.readyState === 1 ? 'Ao vivo' : /^falhou/.test(used.live || '') ? 'Reserva' : 'Em espera';
+}
+// Panel data is kept on the phone, so opening the page again costs nothing.
+async function keep(key, hours, get, show, empty) {
+  let c = load(key, null); if (c) show(c.d);
+  if (c && Date.now() - c.at < hours * 36e5) return;
+  try { const d = await get(); if (d) { store(key, { at: Date.now(), d }); return show(d); } } catch {}
+  if (!c) empty();
+}
+const never = new AbortController().signal;
+function panels() {
+  if (!$('login').hidden && $('login').isConnected && getComputedStyle($('login')).display !== 'none') return;
+  const fail = (id, t) => () => $(id).replaceChildren(el('p', t));
+  if (cfg.city) keep('jarvis-clima|' + cfg.city, .5, async () => (await weather(cfg.city, never))?.now, w => {
+    const top = el('div', null, 'row'), foot = el('p'); top.append(el('span', w.t + '°', 'big'), el('p', '↑ ' + w.hi + '°  ↓ ' + w.lo + '°'));
+    foot.style.marginTop = '7px'; foot.append(el('span', w.rain, 'pill')); $('wxin').replaceChildren(top, el('p', w.city + ', ' + w.sky), foot);
+  }, fail('wxin', 'Não achei o clima de ' + cfg.city + '. Toque para conferir a cidade.'));
+  else $('wxin').replaceChildren(el('p', 'Toque para escolher sua cidade.'));
+  keep('jarvis-manchetes', 3, async () => (await news('', never))?.sources.map(s => ({ title: s.title, url: s.url })), list => $('newsin').replaceChildren(...list.slice(0, 2).map(n => { const a = el('a', n.title.replace(/ - [^-]*$/, '')); if (/^https:/.test(n.url)) { a.href = n.url; a.target = '_blank'; a.rel = 'noopener'; } return a; })), fail('newsin', 'As manchetes grátis de hoje acabaram. Pergunte ao Jarvis pelas notícias.'));
+  keep('jarvis-cambio', 1, async () => (await money('', never))?.rows, rows => $('fxin').replaceChildren(...rows.map(([n, v], i) => { const p = el('p', null, 'row'); p.style.marginBottom = '6px'; const b = el('b', v); if (!i) b.style.fontSize = '18px'; p.append(el('span', n), b); return p; })), fail('fxin', 'Cotação indisponível agora.'));
+}
+$('wx').onclick = () => { $('gear').click(); $('city').scrollIntoView({ block: 'center' }); $('city').focus(); };
+$('city').value = cfg.city || ''; $('city').onchange = e => { cfg.city = e.target.value.trim(); save(); $('wxin').replaceChildren(el('p', 'Buscando o clima…')); panels(); };
+showUse(); pulse(); setInterval(pulse, 1500); setInterval(() => { if (!document.hidden) panels(); }, 300000);
 
 // Sign-in: only a salted hash is kept here, never the password.
 const SALT = '2ec013ff8e89b586a4ca388176b44d80', HASH = 'eb9ef727847416863f59281c23d269da9e61ca7a222118ad0da9b7c4865dcc2e';
